@@ -42,9 +42,18 @@ for i in {1..90}; do
         exit 1
     fi
     if [[ "$(timeout 5 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == 1 ]]; then
-        adb shell wm size 540x960
-        adb shell wm density 240
+        # Do not reconfigure a matching display. A delayed density change
+        # can destroy the app's first surface while Godot is starting.
+        if ! adb shell wm size | grep -q '540x960'; then
+            adb shell wm size 540x960
+        fi
+        if ! adb shell wm density | grep -q 'density: 240'; then
+            adb shell wm density 240
+        fi
         adb shell settings put secure immersive_mode_confirmations confirmed
+        timeout 90 adb shell am wait-for-broadcast-idle
+        adb shell wm size
+        adb shell wm density
         timeout 180 tools/smoke.sh "build/$APK"
         exit 0
     fi

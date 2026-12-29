@@ -9,6 +9,10 @@ until [[ "$(adb shell getprop sys.boot_completed | tr -d '\r')" == 1 ]]; do slee
 adb shell input keyevent KEYCODE_WAKEUP
 adb shell wm dismiss-keyguard
 adb install -r "$apk"
+# Wait until the launcher has processed the package and configuration changes.
+if [[ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" -ge 34 ]]; then
+    timeout 60 adb shell am wait-for-broadcast-idle
+fi
 adb shell am start -W -n "$package/com.godot.game.GodotAppLauncher"
 sleep 8
 check_game() {
