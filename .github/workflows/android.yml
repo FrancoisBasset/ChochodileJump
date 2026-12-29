@@ -71,7 +71,7 @@ jobs:
           name: captures-android
           path: |
             build/android*.png
-            build/android.log
+            build/android*.log
 
   publish:
     needs: [build, device]
