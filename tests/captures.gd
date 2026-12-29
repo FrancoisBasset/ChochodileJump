@@ -1,0 +1,74 @@
+extends SceneTree
+
+const Main = preload("res://scripts/main.gd")
+const Rules = preload("res://resources/rules.gd")
+const Run = preload("res://scripts/run.gd")
+var game := Main.new()
+var output := "res://build/screens/"
+
+func _initialize():
+	call_deferred("_capture")
+
+func save(name: String):
+	game._redraw()
+	await process_frame
+	await RenderingServer.frame_post_draw
+	var image := root.get_texture().get_image()
+	var result := image.save_png(output + name + ".png")
+	if result != OK:
+		push_error("Échec capture " + name)
+		quit(1)
+
+func _capture():
+	DirAccess.make_dir_recursive_absolute(output)
+	game.test_profile = "user://captures.cfg"
+	DirAccess.remove_absolute(game.test_profile)
+	var profile := Main.Profile.new(game.test_profile)
+	profile.data.music = 0.0
+	profile.save()
+	root.add_child(game)
+	game.set_physics_process(false)
+	game.set_process(false)
+	game.clock = 0.6
+	game.profile.data.best = 0
+	await save("menu")
+	game.start(1234)
+	game.interacted = true
+	for i in 25:
+		game.run.step(1 if i < 16 else 0)
+	await save("prairie")
+	game._back()
+	await save("pause")
+	for page in ["settings","guide","stats","credits"]:
+		game._act(page)
+		await save(page)
+		game._back()
+	game._back()
+	game.run.take(Rules.Item.SHIELD)
+	game.run.embers = 21
+	game.run.charge = 8
+	for i in range(1,6):
+		var run := game.run as Run
+		run.peak = (Rules.LEVELS[i]+138) * Rules.UNIT
+		run.score = int(run.peak/Rules.UNIT)
+		run.biome = i
+		run.camera = run.peak - game.h*0.52
+		run.pos.y = run.peak
+		run.route.populate(run.camera,run.camera + game.h)
+		run.route.populate(run.camera,run.camera + game.h)
+		game.popup_t = 0
+		await save("zone%d" % i)
+	game.run._die("Chute libre !")
+	await save("defaite")
+	game._go_home()
+	game.profile.data.best = 10564
+	for size in [Vector2i(540,1200),Vector2i(720,960),Vector2i(360,640)]:
+		root.size = size
+		await process_frame
+		await process_frame
+		await save("menu_%d" % size.x)
+	DirAccess.remove_absolute(game.test_profile)
+	game.queue_free()
+	await process_frame
+	await create_timer(0.15).timeout
+	quit()
