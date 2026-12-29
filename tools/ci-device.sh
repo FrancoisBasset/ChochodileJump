@@ -3,8 +3,15 @@
 set -euo pipefail
 export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
 sdkmanager "emulator" "platform-tools" "system-images;android-34;default;x86_64"
-echo no | avdmanager create avd --force --name jump --package "system-images;android-34;default;x86_64" --device pixel_4
-avd="${ANDROID_AVD_HOME:-$HOME/.android/avd}/jump.avd/config.ini"
+# Modern avdmanager and emulator can choose different default AVD roots.
+export ANDROID_AVD_HOME="$RUNNER_TEMP/chochodile-avds"
+mkdir -p "$ANDROID_AVD_HOME"
+device="$ANDROID_AVD_HOME/jump.avd"
+echo no | avdmanager create avd --force --name jump --package "system-images;android-34;default;x86_64" --device pixel_4 --path "$device"
+printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=android-34\n' "$device" > "$ANDROID_AVD_HOME/jump.ini"
+avd="$device/config.ini"
+test -s "$avd"
+emulator -list-avds | grep -Fx jump
 sed -i -E '/^(hw.lcd.(width|height|density)|skin.(name|path)|hw.ramSize|hw.cpu.ncore)[[:space:]]*=/d' "$avd"
 cat >> "$avd" <<'OPTIONS'
 hw.lcd.width=540
