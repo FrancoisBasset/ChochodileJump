@@ -47,7 +47,38 @@ func _render():
 		if root.get_texture().get_image().save_png(path)!=OK:
 			quit(1)
 			return
-	quit()
+	side = 1
+	root.size = Vector2i(1260,910)
+	sheet.draw.disconnect(_compose)
+	sheet.draw.connect(_detail)
+	for view in views:
+		view.get_child(0).queue_redraw()
+		view.render_target_update_mode = SubViewport.UPDATE_ONCE
+	await process_frame
+	await RenderingServer.frame_post_draw
+	sheet.queue_redraw()
+	await process_frame
+	await RenderingServer.frame_post_draw
+	var saved := root.get_texture().get_image().save_png("res://build/screens/dent.png")
+	quit(0 if saved==OK else 1)
+
+func _detail():
+	sheet.draw_rect(Rect2(0,0,1260,910),Color("19264a"))
+	sheet.words("CHOCHODILE JUMP",50,55,43,Color("ffde62"),0,Color.WHITE,false,1)
+	sheet.words("Sommet du saut",1210,54,30,Color.WHITE,0,Color.WHITE,true,-1)
+	var src: Rect2 = Art.FRAMES[4]
+	var feet := _feet(4)
+	var offset := Vector2(-src.size.x*.5,-src.size.y)
+	var mouth: Vector2 = feet+(CENTERS[4]-src.position+offset)*2
+	for j in 2:
+		var x := 325+610*j
+		var draw_from := views[j].get_texture()
+		sheet.box(Rect2(x-292,105,584,773),Color("d9edf1") if j==0 else Color("96edde"),31)
+		sheet.words("v1.1.0" if j==0 else "v1.2.0",x,151,35,Art.INK)
+		var dest := Rect2(Vector2(x,503)+offset,src.size)
+		sheet.draw_texture_rect_region(draw_from,dest,Rect2(feet+offset*2,src.size*2))
+		sheet.box(Rect2(x-271,522,542,332),Art.INK,17)
+		sheet.draw_texture_rect_region(draw_from,Rect2(x-265,528,530,320),Rect2(mouth-Vector2(132,80)+Vector2(0,5),Vector2(265,160)))
 
 func _feet(i: int) -> Vector2:
 	return Vector2(350+700*(i%3),685+750*floori(i/3.0))

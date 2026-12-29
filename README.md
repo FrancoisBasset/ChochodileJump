@@ -1,19 +1,20 @@
-# Chochodile Jump 🔥 · 3D Update
+# Chochodile Jump 🔥 · À toi de choisir la voie
 
-Incline ton téléphone pour guider Chochodile de la prairie jusqu’aux étoiles. Ramasse huit braises, déclenche une éruption et bats ton record d’altitude dans six paysages en 3D.
+Incline ton téléphone pour guider Chochodile de la prairie jusqu’aux étoiles. Emprunte les îles larges ou tente le détour étoilé. Dépense une braise pour ouvrir une capsule ou garde les huit pour une Éruption. Jusqu’où monteras-tu ?
 
 [**Télécharger la dernière version Android**](https://github.com/FrancoisBasset/ChochodileJump/releases/latest) · [Historique](CHANGELOG.md) · [Compilation et tests](https://github.com/FrancoisBasset/ChochodileJump/actions/workflows/android.yml)
 
 <p align="center">
   <img src="docs/menu.png" alt="Accueil de Chochodile Jump" width="30%">
-  <img src="docs/prairie.png" alt="Premier bond dans la prairie" width="30%">
-  <img src="docs/zone3.png" alt="Ascension volcanique avec le bouclier" width="30%">
+  <img src="docs/bifurcation.png" alt="Deux voies dans la prairie" width="30%">
+  <img src="docs/tir.png" alt="Une capsule dans le viseur" width="30%">
 </p>
 
 ## Installer sur Android
 
-> **Passage de la v1.0.0 GitHub à la v1.1.0**
-> La clé de signature de la v1.0.0 était temporaire. Android demande de désinstaller cette ancienne APK avant d’installer la nouvelle. La désinstallation efface le record, les statistiques et les réglages enregistrés sur le téléphone.
+> **Passage de la v1.1.0 de GitHub à la v1.2.0**
+>
+> Android exige une désinstallation de la v1.1.0, car la clé de signature a changé. **La désinstallation efface ton record, tes statistiques et tes réglages locaux.**
 
 1. Ouvre la [page des versions](https://github.com/FrancoisBasset/ChochodileJump/releases) et télécharge la pièce jointe qui se termine par `.apk`.
 2. Ouvre le fichier sur ton téléphone. Si Android le demande, autorise temporairement l’installation depuis le navigateur ou le gestionnaire de fichiers utilisé.
@@ -29,6 +30,7 @@ Un nom de fichier terminé par `-test.apk` indique une **signature de test**. Un
 | --- | --- | --- |
 | Aller à gauche ou à droite | Incline le téléphone ou maintiens un côté de l’écran | ← et →, Q et D ou A et D |
 | Rebondir | Automatique à la descente | Automatique |
+| Lancer une boule de feu | Touche **Tir** quand le viseur est doré | F |
 | Activer Éruption | Touche la jauge pleine | Espace |
 | Faire une pause ou reprendre | Bouton pause ou Retour Android | P ou Échap |
 | Commencer ou rejouer | Jouer ou Rejouer | Entrée |
@@ -41,13 +43,26 @@ Dans **Options**, observe le repère turquoise en inclinant le téléphone. Si l
 
 Le jeu sélectionne une qualité au premier lancement. Essaie **Éco** si l’animation ralentit, **Normal** pour un compromis ou **Élevé** pour les ombres et les contours lissés. Les réglages sont accessibles depuis l’accueil et la pause.
 
+### Choisir une voie
+
+Le premier choix arrive après cinq réceptions. À gauche, trois îles larges. À droite, du bois mobile, deux braises et un tremplin qui saute un étage. Les deux voies se rejoignent sur une île stable. Ensuite, le côté du détour et les appuis changent. Les étoiles dorées indiquent la voie qui rapporte le plus.
+
+- **Tir** dépense une braise pour casser la capsule dans le viseur. Récupère ensuite le bonus libéré. Garde un doigt sur la direction pendant le tir. Sans cible, tu conserves toutes tes braises.
+- **Éruption** dépense huit braises et te propulse de 171 m. La fusée donne une poussée de 75 m. À la coupure de la poussée, les flèches turquoise indiquent où te poser. Tu gardes la direction. Le prochain vol est possible après trois réceptions.
+- **Précision** rapporte une braise tous les trois atterrissages consécutifs au centre de plateformes distinctes. Les braises récoltées pendant une poussée comptent dans les statistiques. La jauge se recharge après le vol.
+
+### Gagner des couleurs
+
+Chaque partie te propose un défi. Pose-toi au centre de trois appuis différents, termine deux détours ou ramasse dix braises dans la même zone. Termine un défi pour débloquer une traînée, puis choisis ta couleur dans **Stats**. Tu peux conserver six couleurs, dont celle de départ. Le record correspond toujours à l’altitude maximale atteinte.
+
+[Voir les couleurs](docs/collection.png) · [Voir la fin de partie](docs/defaite.png) · [Consulter l’aide](docs/aide.png)
+
 ### Plateformes et bonus
 
 - **Herbe et glace** offrent un appui stable. Sur la glace, laisse plus de temps pour freiner.
 - **Bois** se déplace latéralement. **Pierre fissurée et nuage** ne servent qu’une fois.
-- **Roche volcanique** propulse très haut. Évite les pointes de **magma**.
-- **Flammèche** renforce les sauts pendant 6 secondes. **Propulsion** permet un vol de 1,65 seconde. **Aimant** attire les objets proches pendant 8 secondes. **Bouclier** absorbe un contact avec le magma.
-- **Éruption** consomme huit braises et donne 2,35 secondes de vol invincible. Tu peux te diriger pendant le vol. Les braises ramassées pendant une éruption comptent dans les statistiques et la jauge se recharge après le vol.
+- **Tremplin volcanique** saute un étage. Évite les pointes de **magma** signalées par un point d’exclamation.
+- **Flammèche** renforce les sauts pendant cinq secondes. **Aimant** attire les braises proches pendant sept secondes. **Bouclier** absorbe un contact avec le magma.
 
 ## Les six zones
 
@@ -59,7 +74,9 @@ Le jeu sélectionne une qualité au premier lancement. Essaie **Éco** si l’an
 | [![Volcan](docs/zone3.png)](docs/zone3.png) | [![Mer de nuages](docs/zone4.png)](docs/zone4.png) | [![Espace](docs/zone5.png)](docs/zone5.png) |
 | 3 000 m | 5 000 m | 10 000 m |
 
-Ces captures utilisent des positions de test reproductibles rendues par Godot. [Voir les options](docs/options.png) · [Lire les notes de la v1.1.0](docs/releases/v1.1.0.md)
+Ces captures utilisent des positions de test reproductibles rendues par Godot. [Voir les options](docs/options.png) · [Lire les notes de la v1.2.0](docs/releases/v1.2.0.md)
+
+La difficulté commence à évoluer dès 150 m. Après 10 000 m, les combinaisons changent tous les 1 000 m. [Voir les mesures et la comparaison avec la v1.1.0](docs/tests-v1.2.0.md) · [Comparer la dent avant et après correction](docs/dent.png)
 
 ## Développement
 
@@ -68,6 +85,7 @@ Le projet utilise Godot 4.7.2 standard et GDScript. Importe `project.godot` et l
 ```bash
 godot --headless --import
 godot --headless -s tests/simulation.gd
+godot --headless -s tests/flights.gd
 godot --headless -s tests/interface.gd
 godot --headless -s tests/tilt.gd
 godot --headless --fixed-fps 30 -s tests/replay.gd
@@ -75,8 +93,8 @@ godot
 ```
 
 - `resources/rules.gd` regroupe le pas physique, les vitesses, les seuils et les bonus.
-- `scripts/route.gd` génère les rangées et réutilise les plateformes sorties de l’écran. Chaque rangée possède un appui stable accessible sans bonus.
-- `scripts/run.gd` calcule le mouvement à 60 Hz. Les tests simulent cinq parcours de 600 rebonds et contrôlent 100 graines de génération.
+- `scripts/route.gd` génère les rangées et réutilise les plateformes sorties de l’écran. Les voies se rejoignent après deux ou trois étages sur une île stable.
+- `scripts/run.gd` calcule le mouvement à 60 Hz. Les tests suivent les deux voies sur 100 graines jusqu’à la première jonction à partir de 15 000 m. Un test dédié contrôle 3 240 sorties de vol.
 - `scripts/main.gd` gère les entrées, la pause et la navigation. `scripts/tilt.gd` applique la zone neutre, la sensibilité et le lissage. Godot renvoie déjà l’accélération selon les axes de l’écran en portrait.
 - `scripts/profile.gd` écrit `user://profil.cfg`. Si le profil de la v1.0 est encore disponible, la migration conserve les scores et active l’inclinaison une fois. Le choix de la désactiver est ensuite respecté. Cette migration concerne les installations qui gardent leurs données, par exemple deux APK signées avec la même clé.
 - `scripts/scene/stage.gd` place les modèles 3D dans le plan du jeu grâce à une caméra orthographique. `geometry.gd` mutualise les maillages. `landscape.gd` regroupe le décor par profondeur dans des MultiMesh et `islands.gd` construit les plateformes réutilisées pendant la montée.
@@ -94,7 +112,7 @@ godot --audio-driver Dummy -s tests/poses.gd
 godot --disable-vsync --fixed-fps 30 --write-movie build/apercu.avi -s tests/replay.gd
 ```
 
-La vidéo enchaîne des extraits d’une partie de graine 402. Le pilote de test utilise les directions et le pouvoir Éruption. La simulation continue entre les extraits. Pour régénérer les quatre images du lanceur Android, lance `godot -s tools/icons.gd` puis réimporte le projet.
+La vidéo montre les deux voies de la même bifurcation, puis des extraits de la seconde ascension sur la graine 402. Le pilote utilise les directions, le tir et l’Éruption. La simulation continue entre les extraits. Pour régénérer les quatre images du lanceur Android, lance `godot -s tools/icons.gd` puis réimporte le projet.
 
 ## Compiler un APK
 
@@ -115,7 +133,7 @@ Pour une signature de production, conserve la même clé au fil des versions. En
 | `ANDROID_KEY_ALIAS` | Alias de la clé de signature |
 | `ANDROID_KEYSTORE_PASSWORD` | Mot de passe commun au keystore et à la clé |
 
-Garde le keystore et sa sauvegarde hors du dépôt. Sans keystore, le workflow produit un APK de test. Pour publier la version suivante, incrémente `version/code` dans `export_presets.cfg`, mets à jour `version/name` dans ce même fichier et `config/version` dans `project.godot`, puis pousse le tag correspondant, par exemple `v1.1.1`.
+Garde le keystore et sa sauvegarde hors du dépôt. Sans keystore, le workflow produit un APK de test. Pour publier la version suivante, incrémente `version/code` dans `export_presets.cfg`, mets à jour `version/name` dans ce même fichier et `config/version` dans `project.godot`, puis pousse le tag correspondant, par exemple `v1.2.1`.
 
 ## Crédits
 

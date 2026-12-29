@@ -1,5 +1,17 @@
 # Historique
 
+## 1.2.0 · À toi de choisir la voie
+
+- Dent inférieure replacée sur la lèvre en fonction de chaque pose et de la perspective. Icônes Android actualisées.
+- Bifurcations dès la cinquième réception, appuis mobiles, braises doubles et raccourcis volcaniques. Les voies se rejoignent sur une île stable.
+- Tir à une braise, capsules destructibles et quatre poses de tir. Le tir respecte la direction tactile. Le clavier utilise F.
+- Sept paliers de difficulté. La largeur, le rythme et la densité des appuis techniques évoluent jusqu’à l’espace. Les combinaisons changent tous les 1 000 m après 10 000 m.
+- Éruption de 171 m et fusée de 75 m de poussée. La réception indiquée tient compte des appuis du dessus et du freinage.
+- Défi par partie, séries centrées, six couleurs de traînée et écran de défaite avec progression et prochain objectif.
+- Les six paysages 3D, l’inclinaison activée par défaut, le calibrage et le fonctionnement hors ligne sont conservés.
+- Android `versionCode` 3, paquet `com.francoisbasset.chochodilejump`. La signature de test change par rapport à la v1.1.0 publiée. La désinstallation nécessaire efface le profil local.
+- [Comparaison des deux versions et contrôles](docs/tests-v1.2.0.md) · [Notes de version](docs/releases/v1.2.0.md).
+
 ## 1.1.0 · 3D Update
 
 - Inclinaison activée par défaut, sens gauche et droite corrigé, réponse progressive et zone neutre. Ajout du calibrage, de l’inversion manuelle et du réglage de la sensibilité.

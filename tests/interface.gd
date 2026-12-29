@@ -84,6 +84,12 @@ func _exercise():
 	await tap("back")
 	await tap("play")
 	check(game.screen == "play" and game.run != null,"Démarrage")
+	var waiting := Main.Run.new(402,960)
+	for i in 315:
+		waiting.step(0)
+	check(waiting.jumps>=5 and game.hud.hint_text(waiting).contains("Incline"),"Rebonds sur place sans avance du tutoriel")
+	waiting.score = 144
+	check(game.hud.hint_text(waiting).contains("étoiles"),"Annonce à la première bifurcation")
 	Input.set_accelerometer(Vector3(5.2,-8.2,0))
 	for i in 14:
 		game._physics_process(Rules.STEP)

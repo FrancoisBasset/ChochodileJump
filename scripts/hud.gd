@@ -206,13 +206,7 @@ func _play():
 		words("×%d" % run.combo,403,y,25,GOLD,6)
 	if game.popup_t>0:
 		words(game.popup,270,y+99,25,GOLD,6)
-	var hint := ""
-	if not game.interacted and run.jumps<=3:
-		hint = "Incline ou touche pour te diriger" if game.profile.data.tilt else "Touche à gauche ou à droite"
-	elif run.jumps>=4 and run.jumps<=6 and run.score<190:
-		hint = "Suis les étoiles pour le détour bonus"
-	elif run.charge>0 and run.aim() and run.shots==0 and run.score<600:
-		hint = "Touche Tir pour libérer le bonus"
+	var hint := hint_text(run)
 	if not hint.is_empty():
 		var length := body_font.get_string_size(hint,HORIZONTAL_ALIGNMENT_LEFT,-1,20).x+36
 		box(Rect2(270-length*.5,base-155,length,43),INK,22)
@@ -244,6 +238,16 @@ func _play():
 		words("Éruption",159,base-68,18,WHITE,0,INK,true,1)
 		words("%d/8" % run.charge,290,base-68,18,GOLD,0,INK,false,-1)
 	_fire_button(run,base)
+
+# Idle rebounds on the starting island must not advance the tutorial.
+func hint_text(run: Run) -> String:
+	if not game.interacted and run.score<68:
+		return "Incline ou touche pour te diriger" if game.profile.data.tilt else "Touche à gauche ou à droite"
+	elif run.score>=117 and run.score<190:
+		return "Suis les étoiles pour le détour bonus"
+	elif run.charge>0 and run.aim() and run.shots==0 and run.score<600:
+		return "Touche Tir pour libérer le bonus"
+	return ""
 
 func _fire_button(run: Run, base: float):
 	var ready := run.aim()!=null and run.charge>0
