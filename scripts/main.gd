@@ -65,6 +65,7 @@ func _resize():
 			bottom = clampf(float(real.y - safe.end.y) / real.y * h, 0.0, 72.0)
 	if run:
 		run.height = h
+		run.top_inset = inset
 		run.route.populate(run.camera, run.camera + h)
 	buttons.clear()
 	_redraw()
@@ -94,7 +95,8 @@ func _update_audio():
 	sound.configure(profile.data, screen == "play", boosted and screen == "play", suspended or screen == "pause")
 
 func start(seed_value := -1):
-	run = Run.new(randi() if seed_value == -1 else seed_value, h)
+	run = Run.new(randi() if seed_value == -1 else seed_value,h,profile.data.games%Rules.GOALS.size())
+	run.top_inset = inset
 	run.effect.connect(_effect)
 	profile.data.games += 1
 	last_saved = Vector3i.ZERO
@@ -114,6 +116,7 @@ func _save_run():
 		profile.data.embers += delta.y
 		profile.data.jumps += delta.z
 		profile.data.best = maxi(profile.data.best, run.score)
+		profile.data.best_combo = maxi(profile.data.best_combo,run.best_combo)
 		last_saved = now
 	profile.save()
 
@@ -172,9 +175,28 @@ func _act(action: String):
 			if action == "vibration":
 				_buzz(32)
 			profile.save()
+		"trail0", "trail1", "trail2", "trail3", "trail4", "trail5":
+			var index := int(action.right(1))
+			if index<=profile.data.completed:
+				profile.data.trail = index
+				profile.save()
+		"shoot":
+			if not run.shoot():
+				if run.boost>0:
+					_note("Vol en cours")
+				elif run.charge<=0:
+					_note("Il te faut une braise")
+				elif not run.target:
+					_note("Pas de cible en vue")
+			return
 		"ignite":
 			if not run.ignite():
-				_note("Ramasse 8 braises !" if run.boost <= 0 else "Vol en cours")
+				if run.cooldown:
+					_note("Encore %d rebond%s" % [run.cooldown,"s" if run.cooldown>1 else ""])
+				elif run.target:
+					_note("Tir en cours")
+				else:
+					_note("Ramasse 8 braises !")
 			return
 	sound.play("pick", 0.84, 0.46)
 
@@ -223,6 +245,31 @@ func _effect(event: String, where: Vector2, value: int):
 			if value != Item.EMBER:
 				_note(Rules.ITEM_NAMES[value])
 				_buzz(14)
+		"center":
+			if value%3==0 or run.centers==1:
+				world.award(where,"Au centre !" if value==1 else "Centre ×%d   +1" % value)
+		"detour":
+			world.award(where,"Détour réussi !")
+			sound.play("pick",1.3)
+		"complete":
+			profile.data.completed += 1
+			if profile.data.completed<Rules.TRAILS.size():
+				run.unlock = profile.data.completed
+				profile.data.trail = run.unlock
+				_note("Traînée %s gagnée !" % Rules.TRAILS[run.unlock])
+			else:
+				_note("Défi réussi !")
+			world.burst(where,Color(Rules.TRAIL_COLORS[profile.data.trail]),21)
+			sound.play("pick",1.48)
+			_buzz(25)
+			_save_run()
+		"shoot":
+			sound.play("fire",1.32,.68)
+			_buzz(10)
+		"hit":
+			world.burst(where,Color("ffea92"),19)
+			sound.play("break",1.26)
+			world.award(where,Rules.ITEM_NAMES[value]+" !")
 		"ready":
 			_note("Éruption prête !")
 		"eruption":
@@ -286,6 +333,9 @@ func _input(event: InputEvent):
 			KEY_ESCAPE, KEY_P:
 				if event.keycode == KEY_ESCAPE or screen in ["pause", "play"]:
 					_back()
+			KEY_F:
+				if screen=="play":
+					_act("shoot")
 			KEY_SPACE, KEY_ENTER:
 				match screen:
 					"home", "over": _act("play")

@@ -102,6 +102,17 @@ func _exercise():
 	game._drag(4,Vector2(70,700))
 	game._physics_process(Rules.STEP)
 	check(game.steering < 0, "Changement de côté")
+	game.run.charge = 2
+	await tap("shoot")
+	check(game.run.charge==2 and game.run.shots==0,"Tir sans cible gratuit")
+	var capsule := game.run.route.platforms[4]
+	capsule.item = Rules.Item.SHIELD
+	capsule.locked = true
+	await tap("shoot")
+	check(game.run.target==capsule and game.run.charge==1,"Une braise par tir")
+	for i in 20:
+		game._physics_process(Rules.STEP)
+	check(not capsule.locked and game.pointers.has(4) and game.steering==-1,"Garder la direction pendant le tir à deux doigts")
 	game.run.charge = 8
 	await tap("ignite")
 	check(game.run.eruption and game.pointers.has(4), "Éruption multitouch")
@@ -124,6 +135,12 @@ func _exercise():
 	game._notification(Node.NOTIFICATION_APPLICATION_RESUMED)
 	game._notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
 	check(game.screen == "play" and not game.suspended, "Retour Android")
+	game.run.centers = 3
+	game.run._challenge()
+	check(Profile.new(PATH).data.trail==1 and game.run.completed,"Défi sauvegardé immédiatement")
+	game.run._challenge()
+	game._save_run()
+	check(Profile.new(PATH).data.completed==1,"Un seul déblocage par partie")
 	var collected := game.run.embers
 	game.run.take(Rules.Item.EMBER)
 	game.run._die("Chute libre !")
@@ -132,8 +149,16 @@ func _exercise():
 	check(saved.data.distance == game.run.score and saved.data.embers == collected + 1 and saved.data.embers == game.run.embers and saved.data.games == 1,"Sauvegarde après une pause et une défaite")
 	await tap("retry")
 	check(game.screen == "play" and game.run.pos.x == 270 and game.run.score == 0 and not game.run.dead, "Rejouer")
+	check(game.run.mission==1 and game.run.progress==0,"Rotation du défi à la nouvelle partie")
 	await tap("pause")
 	await tap("home")
+	await tap("stats")
+	check("trail0" in game.buttons and "trail1" in game.buttons and not "trail2" in game.buttons,"Couleurs gagnées ou verrouillées")
+	await tap("trail0")
+	check(Profile.new(PATH).data.trail==0,"Choix de la couleur initiale")
+	await tap("trail1")
+	check(Profile.new(PATH).data.trail==1,"Choix d’une couleur débloquée")
+	await tap("back")
 	check(game.screen == "home" and game.run == null and game.profile.data.games == 2, "Menu principal")
 	game.queue_free()
 	await _frame_after_exit()

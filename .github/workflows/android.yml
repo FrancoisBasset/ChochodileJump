@@ -32,9 +32,9 @@ jobs:
         run: |
           godot --headless --import
           set -o pipefail
-          for test in simulation interface tilt replay; do
+          for test in simulation flights interface tilt replay; do
             log="$RUNNER_TEMP/$test.log"
-            timeout 90 godot --headless --fixed-fps 30 -s "tests/$test.gd" 2>&1 | tee "$log"
+            timeout 300 godot --headless --fixed-fps 30 -s "tests/$test.gd" 2>&1 | tee "$log"
             if grep -Eq '^(SCRIPT )?ERROR:' "$log"; then exit 1; fi
           done
       - name: Compiler, signer et vérifier

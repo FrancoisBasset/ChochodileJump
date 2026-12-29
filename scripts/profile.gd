@@ -1,9 +1,11 @@
 extends RefCounted
 
 const Tilt = preload("res://scripts/tilt.gd")
-const VERSION := 2
+const Rules = preload("res://resources/rules.gd")
+const VERSION := 3
 const QUALITY := ["Éco", "Normal", "Élevé"]
 const DEFAULTS := {
+	"best_combo": 0, "completed": 0, "trail": 0,
 	"best": 0, "games": 0, "distance": 0, "embers": 0, "jumps": 0,
 	"music": 0.56, "sfx": 0.78, "vibration": true, "tilt": true,
 	"inverted": false, "neutral": 0.0, "sensitivity": 0.5, "quality": 1
@@ -44,6 +46,7 @@ func _init(file_path := "user://profil.cfg"):
 				data[key] = clampf(value, -Tilt.MAX_OFFSET, Tilt.MAX_OFFSET) if key == "neutral" else clampf(value, 0.0, 1.0)
 			TYPE_BOOL:
 				data[key] = value
+	data.trail = mini(data.trail,mini(data.completed,Rules.TRAILS.size()-1))
 	if legacy:
 		save()
 

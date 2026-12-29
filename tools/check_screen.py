@@ -25,6 +25,8 @@ def check(screen, data):
     regions = {
         "menu": ((110, 640, 430, 788), (255, 215, 65), 0.095),
         "jeu": ((138, 795, 403, 947), (35, 41, 79), 0.10),
+        # Visible red body to the right of the initial x=270.
+        "tactile": ((317, 324, 500, 787), (235, 84, 55), 0.0035),
         "pause": ((60, 218, 480, 735), (255, 249, 233), 0.32),
         "options": ((61, 110, 478, 840), (255, 249, 233), 0.33),
     }
@@ -41,6 +43,10 @@ def check(screen, data):
     print(f"{screen} : couleur attendue sur {ratio:.1%} de la zone de contrôle")
     if ratio < minimum:
         raise SystemExit(f"Écran {screen} non reconnu.")
+    if screen == "jeu":
+        sight = coverage((337, 887, 371, 921), (211, 222, 242), 33, 1)
+        if sight < 0.095:
+            raise SystemExit(f"Viseur du bouton Tir absent ({sight:.1%}).")
     if screen == "menu":
         # A visible UI on a black framebuffer is not a successful 3D launch.
         sky = coverage((35, 5, 490, 60), (43, 149, 229), 55)

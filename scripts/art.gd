@@ -18,19 +18,28 @@ const FRAMES := [
 	Rect2(97,422,251,319), Rect2(501,424,262,308), Rect2(917,421,250,333),
 	Rect2(88,842,263,320), Rect2(451,827,305,348), Rect2(875,850,312,314)
 ]
-# Visible lower jaw anchors on the supplied atlas. Coordinates are kept in
-# atlas space, so the second fang follows a flip, rotation or squash exactly.
-# Each triplet is base left, tip, base right. Pose 8 is upside down.
-const FANG := [
-	[Vector2(280,230),Vector2(293,218),Vector2(300,235)],
-	[Vector2(677,295),Vector2(686,276),Vector2(698,293)],
-	[Vector2(1091,237),Vector2(1100,218),Vector2(1112,234)],
-	[Vector2(258,616),Vector2(267,597),Vector2(279,614)],
-	[Vector2(656,617),Vector2(666,598),Vector2(677,616)],
-	[Vector2(1086,626),Vector2(1095,606),Vector2(1107,622)],
-	[Vector2(258,1047),Vector2(267,1027),Vector2(279,1044)],
-	[Vector2(684,1026),Vector2(692,1008),Vector2(704,1022)],
-	[Vector2(1048,1003),Vector2(1066,1017),Vector2(1068,994)]
+# Hand-traced contours in the coordinate system of the original atlas.
+# Two cubic curves meet at the rounded tip. The last two controls trace
+# the *inside* of the lower lip in reverse so it hides the tooth's root.
+# In the resting pose the far incisor is occluded by the closed snout.
+const JAW := [
+	[],
+	[Vector2(689,294.5),Vector2(689,289),Vector2(690,282),Vector2(692,282),
+	 Vector2(695,281),Vector2(700,286),Vector2(702,288),Vector2(699,292),Vector2(693,294)],
+	[Vector2(1106,235.6),Vector2(1105,231),Vector2(1106,222),Vector2(1108,222),
+	 Vector2(1111,221),Vector2(1117,226),Vector2(1120,229),Vector2(1117,232),Vector2(1111,235)],
+	[Vector2(274,614.5),Vector2(273,611),Vector2(274,601),Vector2(277,601),
+	 Vector2(280,600),Vector2(285,605),Vector2(288,607.5),Vector2(285,611),Vector2(280,614)],
+	[Vector2(676,616.4),Vector2(675.5,612),Vector2(676.5,603.5),Vector2(679,603),
+	 Vector2(681.5,602.4),Vector2(687,607.5),Vector2(690,610),Vector2(686,614),Vector2(681,616)],
+	[Vector2(1099,623),Vector2(1099,618),Vector2(1098,611),Vector2(1101,610),
+	 Vector2(1103,609),Vector2(1110,613),Vector2(1112,616),Vector2(1108,620),Vector2(1104,622)],
+	[Vector2(275,1044.7),Vector2(274,1039),Vector2(275,1031),Vector2(278,1031),
+	 Vector2(281,1030),Vector2(287,1035),Vector2(289,1037),Vector2(286,1041),Vector2(281,1043)],
+	[Vector2(701.5,1024.5),Vector2(701,1020),Vector2(702,1012),Vector2(704,1012),
+	 Vector2(706,1011),Vector2(712,1016),Vector2(714,1018.5),Vector2(711,1022),Vector2(706,1024)],
+	[Vector2(1051,1000),Vector2(1054,1002),Vector2(1060,1008),Vector2(1062,1006.5),
+	 Vector2(1064,1005),Vector2(1064,999),Vector2(1063,995),Vector2(1059,996),Vector2(1055,998)]
 ]
 const INK := Color("23294f")
 const PAPER := Color("fff7dc")
@@ -39,11 +48,19 @@ const WHITE := Color("ffffff")
 const BLUE := Color("3262a9")
 
 var game
+var incisors: Array[PackedVector2Array] = []
 var body_font := FontVariation.new()
 var panels := {}
 var glow_texture := GradientTexture2D.new()
 
 func _init():
+	for contour in JAW:
+		var shape := PackedVector2Array()
+		for i in range(0,contour.size(),3):
+			var start: Vector2 = contour[i]
+			for j in 8:
+				shape.append(start.bezier_interpolate(contour[i+1],contour[i+2],contour[(i+3)%9],j/8.0))
+		incisors.append(shape)
 	body_font.base_font = TEXT
 	body_font.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): 820}
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
@@ -116,19 +133,12 @@ func hero(feet: Vector2, frame: int, size: float, face := 1, angle := 0.0, tint 
 	var scale_factor := size / 310.0
 	draw_set_transform(feet,angle,Vector2(face/stretch,stretch)*scale_factor)
 	draw_texture_rect_region(ACTOR,Rect2(offset,src.size),src,tint)
-	var points: Array = FANG[frame]
-	var origin := offset - src.position
-	var left: Vector2 = origin + points[0]
-	var tip: Vector2 = origin + points[1]
-	var right: Vector2 = origin + points[2]
-	var shoulder := (left+right)*0.5
-	var tooth := PackedVector2Array([left])
-	for i in 9:
-		var u := i/8.0
-		tooth.append(left.lerp(tip,.64).lerp(tip,u).lerp(tip.lerp(right.lerp(tip,.64),u),u))
-	tooth.append_array(PackedVector2Array([right,shoulder.lerp(tip,-.04),left]))
-	draw_colored_polygon(tooth,Color("fff9e6")*tint)
-	draw_polyline(tooth,Color("522618")*tint,2.8,true)
+	if not incisors[frame].is_empty():
+		var contour := Transform2D(0.0,offset-src.position)*incisors[frame]
+		draw_colored_polygon(contour,Color("fff7e2")*tint)
+		# The original jaw line remains visible below this shorter inner edge.
+		draw_polyline(contour.slice(0,17),Color("55291d")*tint,2.4,true)
+		draw_polyline(contour.slice(16)+PackedVector2Array([contour[0]]),Color("57261b")*tint,2.25,true)
 	draw_set_transform(Vector2.ZERO)
 
 func ledge(p: Vector2, w: float, kind: int):
