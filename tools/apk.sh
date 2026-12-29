@@ -44,6 +44,8 @@ cd build
 "$sdk/zipalign" -c -P 16 4 "$apk"
 "$sdk/aapt" dump badging "$apk" > "$work/manifest.txt"
 grep -F "package: name='com.francoisbasset.chochodilejump'" "$work/manifest.txt"
+version_code="$(sed -n 's|^version/code=\([0-9][0-9]*\)$|\1|p' ../export_presets.cfg)"
+grep -F "versionCode='$version_code'" "$work/manifest.txt"
 grep -F "versionName='$version'" "$work/manifest.txt"
 grep -F "native-code:" "$work/manifest.txt" | grep -F 'arm64-v8a' | grep -F 'x86_64'
 if grep -E "android.permission.INTERNET|application-debuggable" "$work/manifest.txt"; then

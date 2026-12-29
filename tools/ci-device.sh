@@ -54,7 +54,8 @@ for i in {1..90}; do
         timeout 90 adb shell am wait-for-broadcast-idle
         adb shell wm size
         adb shell wm density
-        timeout 180 tools/smoke.sh "build/$APK"
+        sleep 10
+        TEST_SENSORS=1 timeout 235 tools/smoke.sh "build/$APK"
         exit 0
     fi
     if (( i % 10 == 0 )); then

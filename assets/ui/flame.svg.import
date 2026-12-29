@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cnwnkbdpv8img"
-path="res://.godot/imported/ciel.png-3c62803c4381fcdb5a8d958835b41004.ctex"
+uid="uid://drpwmlwxx1jg7"
+path="res://.godot/imported/flame.svg-7f4d30e47539fb703fd3a19d1557eb19.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/backgrounds/ciel.png"
-dest_files=["res://.godot/imported/ciel.png-3c62803c4381fcdb5a8d958835b41004.ctex"]
+source_file="res://assets/ui/flame.svg"
+dest_files=["res://.godot/imported/flame.svg-7f4d30e47539fb703fd3a19d1557eb19.ctex"]
 
 [params]
 
@@ -23,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""
@@ -38,3 +38,6 @@ process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=1
+svg/scale=1.0
+editor/scale_with_editor_scale=false
+editor/convert_colors_with_editor_theme=false

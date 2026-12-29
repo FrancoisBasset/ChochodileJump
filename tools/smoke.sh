@@ -14,7 +14,7 @@ if [[ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" -ge 34 ]]; then
     timeout 60 adb shell am wait-for-broadcast-idle
 fi
 adb shell am start -W -n "$package/com.godot.game.GodotAppLauncher"
-sleep 8
+sleep 14
 check_game() {
     local screen="$1" pid
     adb exec-out screencap -p > "build/android-$screen.png"
@@ -33,6 +33,35 @@ check_game() {
     adb exec-out screencap | python3 tools/check_screen.py "$screen"
 }
 check_game menu
+if [[ "${TEST_SENSORS:-0}" == 1 ]]; then
+    # Android reports proper acceleration, opposite to the direction of
+    # gravity. Godot negates it once in InputEventRunnable.
+    adb shell input tap 331 838
+    sleep 3
+    check_game options
+    adb emu sensor set acceleration -4.5:8.7:0
+    sleep 3
+    check_game droite
+    adb emu sensor set acceleration 4.5:8.7:0
+    sleep 3
+    check_game gauche
+    adb shell input tap 417 269
+    sleep 3
+    check_game inverse
+    adb shell input tap 417 269
+    adb emu sensor set acceleration 1.6:9.7:0
+    sleep 2
+    adb shell input tap 362 414
+    sleep 3
+    check_game neutre
+    # Restore a neutral phone for the gameplay check.
+    adb emu sensor set acceleration 0:9.81:0
+    sleep 1
+    adb shell input tap 362 414
+    sleep 3
+    adb shell input keyevent KEYCODE_BACK
+    sleep 2
+fi
 adb shell input tap 270 713
 sleep 3
 check_game jeu

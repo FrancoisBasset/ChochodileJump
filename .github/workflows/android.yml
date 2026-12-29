@@ -33,6 +33,7 @@ jobs:
           godot --headless --import
           timeout 90 godot --headless -s tests/simulation.gd
           timeout 60 godot --headless -s tests/interface.gd
+          timeout 60 godot --headless -s tests/tilt.gd
       - name: Compiler, signer et vérifier
         id: export
         env:
@@ -61,7 +62,7 @@ jobs:
         with:
           name: android
           path: build
-      - name: Installer et lancer sur Android 14
+      - name: Tester le rendu et l’inclinaison sur Android 14
         env:
           APK: ${{ needs.build.outputs.apk }}
         run: tools/ci-device.sh

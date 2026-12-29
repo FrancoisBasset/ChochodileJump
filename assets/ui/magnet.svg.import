@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://6iw226hsy3be"
-path="res://.godot/imported/cloud.png-b8ae07f299ee5cbd877936d30ac7b3c0.ctex"
+uid="uid://cjtu10laikr36"
+path="res://.godot/imported/magnet.svg-bd5796d413883dd394d1db2091b96125.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/platforms/cloud.png"
-dest_files=["res://.godot/imported/cloud.png-b8ae07f299ee5cbd877936d30ac7b3c0.ctex"]
+source_file="res://assets/ui/magnet.svg"
+dest_files=["res://.godot/imported/magnet.svg-bd5796d413883dd394d1db2091b96125.ctex"]
 
 [params]
 
@@ -23,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""
@@ -38,3 +38,6 @@ process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=1
+svg/scale=1.0
+editor/scale_with_editor_scale=false
+editor/convert_colors_with_editor_theme=false

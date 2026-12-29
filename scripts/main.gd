@@ -3,7 +3,9 @@ extends Node2D
 const Rules = preload("res://resources/rules.gd")
 const Run = preload("res://scripts/run.gd")
 const Profile = preload("res://scripts/profile.gd")
+const Tilt = preload("res://scripts/tilt.gd")
 const Sound = preload("res://scripts/sound.gd")
+const Stage = preload("res://scripts/scene/stage.gd")
 const World = preload("res://scripts/world.gd")
 const Hud = preload("res://scripts/hud.gd")
 const Item = Rules.Item
@@ -11,6 +13,7 @@ const Tile = Rules.Tile
 
 var profile: Profile
 var sound := Sound.new()
+var stage := Stage.new()
 var world := World.new()
 var hud := Hud.new()
 var run: Run
@@ -31,12 +34,16 @@ var held := {}
 var suspended := false
 var boosted := false
 var steering := 0.0
+var motion := Tilt.new()
+var calibration_status := ""
 var interacted := false
 var test_profile := ""
 
 func _ready():
 	profile = Profile.new() if test_profile.is_empty() else Profile.new(test_profile)
 	add_child(sound)
+	stage.game = self
+	add_child(stage)
 	world.game = self
 	hud.game = self
 	add_child(world)
@@ -62,7 +69,12 @@ func _resize():
 	buttons.clear()
 	_redraw()
 
+func home_ground() -> float:
+	return inset + (h - inset - bottom) * 0.544 + 4.0 * sin(clock*1.52)
+
 func _redraw():
+	if DisplayServer.get_name() != "headless":
+		stage.sync()
 	world.queue_redraw()
 	hud.queue_redraw()
 
@@ -71,6 +83,9 @@ func _switch(next: String):
 	pointers.clear()
 	held.clear()
 	buttons.clear()
+	motion.reset()
+	calibration_status = ""
+	steering = 0.0
 	screen = next
 	_update_audio()
 	_redraw()
@@ -139,8 +154,20 @@ func _act(action: String):
 		"settings", "stats", "credits", "guide":
 			previous = screen
 			_switch(action)
-		"tilt", "vibration":
+		"quality0", "quality1", "quality2":
+			profile.data.quality = int(action.right(1))
+			profile.save()
+		"calibrate":
+			if motion.has_sensor:
+				calibration_status = "Garde le téléphone immobile…"
+				motion.calibrate()
+			else:
+				calibration_status = "Capteur indisponible • Tactile actif"
+		"tilt", "inverted", "vibration":
 			profile.data[action] = not profile.data[action]
+			if action == "tilt":
+				motion.reset()
+				calibration_status = ""
 			if action == "vibration":
 				_buzz(32)
 			profile.save()
@@ -184,6 +211,7 @@ func _effect(event: String, where: Vector2, value: int):
 				sound.play("fire")
 				_buzz(24)
 			elif value == Tile.CRACKED:
+				stage.shatter(where)
 				sound.play("break")
 				world.burst(where, Color("736187"), 10)
 			else:
@@ -214,15 +242,25 @@ func _effect(event: String, where: Vector2, value: int):
 			_save_run()
 			_switch("over")
 
-func _physics_process(_dt: float):
-	if screen != "play" or suspended:
+func _physics_process(dt: float):
+	if suspended or screen not in ["settings", "play"]:
+		return
+	var calibrating := motion.remaining > 0.0
+	var axis := motion.sample(Input.get_accelerometer(), profile.data, dt)
+	if screen == "settings":
+		if calibrating and motion.remaining == 0.0:
+			if motion.weight > Tilt.CALIBRATION_TIME * 0.6:
+				profile.save()
+				calibration_status = "Position neutre enregistrée"
+				_buzz(20)
+			else:
+				calibration_status = "Réessaie en tenant le téléphone"
 		return
 	steering = float(Input.is_key_pressed(KEY_RIGHT) or Input.is_key_pressed(KEY_D)) - float(Input.is_key_pressed(KEY_LEFT) or Input.is_key_pressed(KEY_Q) or Input.is_key_pressed(KEY_A))
 	if not pointers.is_empty():
 		steering = pointers.values().back()
 	elif profile.data.tilt and is_zero_approx(steering):
-		var tilt := Input.get_accelerometer().x
-		steering = -clampf(tilt / 3.8, -1.0, 1.0) if absf(tilt) > 0.45 else 0.0
+		steering = axis
 	interacted = interacted or absf(steering) > 0.1
 	run.step(steering)
 	if boosted != (run.boost > 0):
@@ -270,12 +308,13 @@ func _hit(p: Vector2) -> String:
 func _set_slider(action: String, x: float):
 	var area: Rect2 = buttons[action]
 	profile.data[action] = clampf((x - area.position.x) / area.size.x, 0, 1)
-	_update_audio()
+	if action != "sensitivity":
+		_update_audio()
 
 func _drag(id: int, p: Vector2):
 	if id in pointers:
 		pointers[id] = -1.0 if p.x < Rules.WIDTH / 2 else 1.0
-	elif held.get(id, "") in ["music", "sfx"] and held[id] in buttons:
+	elif held.get(id, "") in ["music", "sfx", "sensitivity"] and held[id] in buttons:
 		_set_slider(held[id], p.x)
 
 func _pointer(id: int, p: Vector2, pressed: bool, canceled: bool):
@@ -292,7 +331,7 @@ func _pointer(id: int, p: Vector2, pressed: bool, canceled: bool):
 		held.erase(id)
 		if canceled:
 			return
-		if button in ["music", "sfx"]:
+		if button in ["music", "sfx", "sensitivity"]:
 			profile.save()
 			if button == "sfx":
 				sound.play("pick")

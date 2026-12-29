@@ -10,6 +10,7 @@ func _initialize():
 	call_deferred("_capture")
 
 func save(name: String):
+	game.elapsed = 1.0
 	game._redraw()
 	await process_frame
 	await RenderingServer.frame_post_draw
