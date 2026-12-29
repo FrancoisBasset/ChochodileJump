@@ -1,0 +1,109 @@
+name: Android
+on:
+  push:
+    branches: [master]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    outputs:
+      apk: ${{ steps.export.outputs.apk }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Installer Godot et le SDK Android
+        run: tools/ci-install.sh
+      - name: Importer et tester le jeu
+        run: |
+          godot --headless --import
+          timeout 90 godot --headless -s tests/simulation.gd
+          timeout 60 godot --headless -s tests/interface.gd
+      - name: Compiler, signer et vérifier
+        id: export
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ startsWith(github.ref, 'refs/tags/v') && secrets.ANDROID_KEYSTORE_BASE64 || '' }}
+          ANDROID_KEY_ALIAS: ${{ startsWith(github.ref, 'refs/tags/v') && secrets.ANDROID_KEY_ALIAS || '' }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ startsWith(github.ref, 'refs/tags/v') && secrets.ANDROID_KEYSTORE_PASSWORD || '' }}
+        run: tools/apk.sh
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: android
+          path: |
+            build/*.apk
+            build/*.apk.sha256
+          if-no-files-found: error
+          compression-level: 0
+
+  device:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
+        with:
+          name: android
+          path: build
+      - name: Installer et lancer sur Android 14
+        env:
+          APK: ${{ needs.build.outputs.apk }}
+        run: |
+          set -euo pipefail
+          sdk="$ANDROID_HOME/cmdline-tools/latest/bin"
+          "$sdk/sdkmanager" "emulator" "platform-tools" "system-images;android-34;default;x86_64"
+          echo no | "$sdk/avdmanager" create avd -n jump -k "system-images;android-34;default;x86_64"
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          "$ANDROID_HOME/emulator/emulator" @jump -skin 540x960 -dpi-device 240 -no-window -no-snapshot -no-boot-anim -no-audio -no-metrics -gpu swiftshader_indirect > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          trap 'tail -40 "$RUNNER_TEMP/emulator.log"; adb emu kill || true' EXIT
+          timeout 480 tools/smoke.sh "build/$APK"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: captures-android
+          path: |
+            build/android*.png
+            build/android.log
+
+  publish:
+    needs: [build, device]
+    runs-on: ubuntu-24.04
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
+        with:
+          name: android
+      - name: Créer la release GitHub
+        env:
+          APK: ${{ needs.build.outputs.apk }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          sha256sum -c "$APK.sha256"
+          notes="Jeu Android hors ligne en français. Téléchargez l’APK ci-dessous. Android 7.0 ou supérieur."
+          if [[ "$APK" == *-test.apk ]]; then
+            notes="$notes Signature de test. Une désinstallation peut être nécessaire avant une mise à jour signée avec une autre clé. Sauvegardes locales supprimées à la désinstallation."
+          fi
+          gh release create "$GITHUB_REF_NAME" "$APK" "$APK.sha256" --verify-tag \
+            --title "Chochodile Jump 🔥 — $GITHUB_REF_NAME" --notes "$notes"
