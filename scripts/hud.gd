@@ -190,8 +190,13 @@ func _play():
 	_register("ignite",bar)
 	box(bar,INK,30,3,GOLD if ready else PAPER)
 	stamp(FIRE, Vector2(176,base-56),36)
-	if ready:
-		words("ÉRUPTION !",282,base-56,26,GOLD if sin(game.clock*8) > 0 else WHITE)
+	if run.eruption:
+		words("EN VOL",208,base-68,18,GOLD,0,INK,true,1)
+		words("%d" % run.embers,361,base-68,18,WHITE,0,INK,false,-1)
+		box(Rect2(208,base-54,156 * (run.boost / 2.35),11),GOLD,5)
+	elif ready:
+		words("ÉRUPTION !",274,base-56,23,GOLD if sin(game.clock*8) > 0 else WHITE)
+		words("%d" % run.embers,370,base-56,18,GOLD,0,INK,false,-1)
 	else:
 		for i in Rules.CHARGE:
 			box(Rect2(208+i*20,base-54,16,11),ORANGE if i < run.charge else DIM,3)
@@ -276,7 +281,7 @@ func _settings(mid: float):
 func _credits(mid: float):
 	_card(mid,"Crédits",580)
 	hero(Vector2(270,mid-71),0,107)
-	var rows := ["Chochodile Jump  •  v1.0.0","François Basset","Moteur Godot 4.7.2","Polices Lilita One et Nunito","Musique et effets créés avec Sound","Adaptation de la planche fournie","Projet de fans indépendant"]
+	var rows := ["Chochodile Jump  •  v" + ProjectSettings.get_setting("application/config/version"),"François Basset","Moteur Godot 4.7.2","Polices Lilita One et Nunito","Musique et effets créés avec Sound","Illustrations adaptées avec ChatGPT","Projet de fans indépendant"]
 	for i in rows.size():
 		words(rows[i],270,mid-34+i*34,23 if i < 2 else 18,INK if i < 2 else DIM,0,INK,true)
 	_button("back","Retour",mid+224)

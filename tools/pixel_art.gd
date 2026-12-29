@@ -209,7 +209,18 @@ func _init():
 	],"ui/cup")
 	var icon := Image.create_empty(24, 24, false, Image.FORMAT_RGBA8)
 	icon.fill(Color("281f47"))
-	icon.blit_rect(sprite(fire), Rect2i(0,0,16,16), Vector2i(4,4))
+	icon.blend_rect(sprite(fire), Rect2i(0,0,16,16), Vector2i(4,4))
 	icon.resize(192,192,Image.INTERPOLATE_NEAREST)
 	assert(icon.save_png("res://assets/ui/icon.png") == OK)
+	var adaptive := Image.create_empty(32,32,false,Image.FORMAT_RGBA8)
+	adaptive.blit_rect(sprite(fire), Rect2i(0,0,16,16), Vector2i(8,8))
+	adaptive.resize(432,432,Image.INTERPOLATE_NEAREST)
+	assert(adaptive.save_png("res://assets/ui/foreground.png") == OK)
+	for y in 432:
+		for x in 432:
+			if adaptive.get_pixel(x,y).a > 0.0:
+				adaptive.set_pixel(x,y,Color.WHITE)
+	assert(adaptive.save_png("res://assets/ui/mono.png") == OK)
+	adaptive.fill(Color("281f47"))
+	assert(adaptive.save_png("res://assets/ui/background.png") == OK)
 	quit()

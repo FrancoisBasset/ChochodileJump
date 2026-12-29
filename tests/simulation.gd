@@ -93,6 +93,9 @@ func _items():
 		run.take(Item.EMBER)
 	check(run.charge == Rules.CHARGE and run.embers == 10,"Plafond de charge.")
 	check(run.ignite() and not run.ignite() and run.charge == 0, "Activation unique.")
+	for i in 14:
+		run.take(Item.EMBER)
+	check(run.charge == 0 and run.embers == 24, "Pas de recharge infinie en éruption.")
 	for i in 143:
 		run.step(0)
 	check(run.peak > 3400 and run.boost <= 0 and not run.dead and not run.eruption,"Durée de l'éruption.")

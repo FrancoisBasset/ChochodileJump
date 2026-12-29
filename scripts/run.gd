@@ -48,7 +48,12 @@ func take(item: int):
 	match item:
 		Item.EMBER:
 			embers += 1
-			charge = mini(Rules.CHARGE, charge + 1)
+			# A flight can cross more than eight pickups. Count them for the
+			# profile, but only refill the meter outside the active eruption.
+			if not eruption and charge < Rules.CHARGE:
+				charge += 1
+				if charge == Rules.CHARGE:
+					effect.emit("ready", pos, 0)
 		Item.FLAME:
 			flame = 6.0
 		Item.ROCKET:
@@ -68,7 +73,7 @@ func _pickups(dt: float):
 		var length := d.length()
 		if boost > 0.0 and p.item == Item.ROCKET:
 			continue
-		if length < 47.0 or (boost > 0 and length < 140.0):
+		if length < 47.0 or (boost > 0 and length < 74.0):
 			var item := p.item
 			p.item = Item.EMPTY
 			take(item)

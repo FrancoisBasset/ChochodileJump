@@ -146,7 +146,7 @@ func _act(action: String):
 			profile.save()
 		"ignite":
 			if not run.ignite():
-				_note("Ramasse 8 braises !" if run.boost <= 0 else "Propulsion en cours")
+				_note("Ramasse 8 braises !" if run.boost <= 0 else "Vol en cours")
 			return
 	sound.play("pick", 0.84, 0.46)
 
@@ -194,8 +194,8 @@ func _effect(event: String, where: Vector2, value: int):
 			if value != Item.EMBER:
 				_note(Rules.ITEM_NAMES[value])
 				_buzz(14)
-			elif run.charge == Rules.CHARGE and run.embers % Rules.CHARGE == 0:
-				_note("Éruption prête !")
+		"ready":
+			_note("Éruption prête !")
 		"eruption":
 			sound.play("fire", 0.85)
 			world.burst(where, Color("ffcb35"), 28)
