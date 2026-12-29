@@ -31,9 +31,12 @@ jobs:
       - name: Importer et tester le jeu
         run: |
           godot --headless --import
-          timeout 90 godot --headless -s tests/simulation.gd
-          timeout 60 godot --headless -s tests/interface.gd
-          timeout 60 godot --headless -s tests/tilt.gd
+          set -o pipefail
+          for test in simulation interface tilt replay; do
+            log="$RUNNER_TEMP/$test.log"
+            timeout 90 godot --headless --fixed-fps 30 -s "tests/$test.gd" 2>&1 | tee "$log"
+            if grep -Eq '^(SCRIPT )?ERROR:' "$log"; then exit 1; fi
+          done
       - name: Compiler, signer et vérifier
         id: export
         env:
@@ -81,6 +84,9 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: android
@@ -89,11 +95,4 @@ jobs:
           APK: ${{ needs.build.outputs.apk }}
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-        run: |
-          sha256sum -c "$APK.sha256"
-          notes="Jeu Android hors ligne en français. Téléchargez l’APK ci-dessous. Android 7.0 ou supérieur."
-          if [[ "$APK" == *-test.apk ]]; then
-            notes="$notes Signature de test. Une désinstallation peut être nécessaire avant une mise à jour signée avec une autre clé. Sauvegardes locales supprimées à la désinstallation."
-          fi
-          gh release create "$GITHUB_REF_NAME" "$APK" "$APK.sha256" --verify-tag \
-            --title "Chochodile Jump 🔥 — $GITHUB_REF_NAME" --notes "$notes"
+        run: tools/release.sh

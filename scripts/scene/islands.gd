@@ -57,18 +57,18 @@ func _grass(home: bool):
 	var th := 2.0 if home else 1.0
 	g.add("soil", Vector3(0,-18*th,0),Vector3(w*0.94,22*th,depth*0.92), Color("a35338"))
 	g.add("soil", Vector3(0,-14*th,0),Vector3(w*0.972,15*th,depth*0.96), Color("df8941"))
-	for i in (15 if home else 7):
+	for i in (13 if home else 5):
 		var angle := i*2.35
 		var point := Vector3(sin(angle)*w*0.331,-19*th,(0.24+0.12*cos(angle))*depth)
-		g.bud(point,Vector3(10+i%6,8+i%4,8)*th,Color("d37b43") if i%2 else Color("af5b3e"))
-	g.add("slab",Vector3(0,-9.6*th,0),Vector3(w,10*th,depth),Color("2d9a51"))
-	g.add("loaf",Vector3(0,-4.7*th,0),Vector3(w,10*th,depth),Color("92e738"))
+		g.bud(point,Vector3(14+i%6,10+i%4,11)*th,Color("d37b43") if i%2 else Color("af5b3e"))
+	g.add("slab",Vector3(0,-9.6*th,0),Vector3(w,10*th,depth),Color("237439"))
+	g.add("loaf",Vector3(0,-4.7*th,0),Vector3(w,10*th,depth),Color("63ce3a"))
 	for i in (16 if home else 9):
 		var f := i / (15.0 if home else 8.0)
 		var x := (f-0.5)*w*0.88
 		var front := pow(1.0 - pow(absf(2*x/w),4),0.25)*0.46*depth
-		var n := 13.0+sin(7.7*i)*5
-		g.bud(Vector3(x,-8*th,front-1),Vector3(18,n,8)*th,Color("6dcc25") if i%2 else Color("7ed82a"))
+		var n := 10.0+sin(7.7*i)*3
+		g.bud(Vector3(x,-8*th,front-1),Vector3(18,n,7)*th,Color("48ad25") if i%2 else Color("61be2c"))
 	for side in [-1,1]:
 		var root := Vector3(side*w*0.38,1,-depth*0.2)
 		for j in 3:
@@ -106,7 +106,7 @@ func _ice():
 
 func _rock():
 	g.add("slab",Vector3(0,-13,0),Vector3(138,24,52),Color("81778a"))
-	g.add("slab",Vector3(0,-5,0),Vector3(140,10,53),Color("c3b4b1"))
+	g.add("slab",Vector3(0,-5,0),Vector3(140,10,53),Color("b8a398"))
 	for x in [-42,15]:
 		var p := Vector3(x,1,-21)
 		for off in [Vector3(-9,0,20),Vector3(13,0,3),Vector3(-11,0,24),Vector3(11,-8,2),Vector3(-8,-9,-5),Vector3(6,-6,-2)]:

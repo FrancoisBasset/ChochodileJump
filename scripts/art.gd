@@ -97,6 +97,8 @@ func stamp(t: Texture2D, center: Vector2, width: float, color := WHITE):
 	draw_texture_rect(t, Rect2((center - size / 2.0).round(), size.round()), false, color)
 
 func star(p: Vector2, r: float, color := WHITE):
+	if r < 0.8:
+		return
 	var points := PackedVector2Array()
 	for i in 8:
 		points.append(p + Vector2.UP.rotated(i * PI / 4.0) * r * (1.0 if i % 2 == 0 else 0.34))

@@ -25,7 +25,7 @@ func origin(center := Vector3.ZERO, rotation := Basis.IDENTITY):
 func _round_mesh(exponent: float, taper: float, rough: float) -> ArrayMesh:
 	# A bevelled superellipse. The top plane is continuous, including over
 	# the two rounded ends. Closed rings share normals along the bevel.
-	var segments: int = [20, 32, 48][detail]
+	var segments: int = [16, 24, 32][detail]
 	var vertices := PackedVector3Array()
 	var normals := PackedVector3Array()
 	var indices := PackedInt32Array()
@@ -72,13 +72,13 @@ func mesh(key: String) -> Mesh:
 	match key:
 		"ball","bud","planet":
 			var sphere := SphereMesh.new()
-			sphere.radial_segments = {"ball":[12,18,24], "bud":[8,10,12], "planet":[28,40,52]}[key][detail]
-			sphere.rings = int(sphere.radial_segments*0.5)
+			sphere.radial_segments = {"ball":[9,12,16], "bud":[6,8,10], "planet":[20,28,40]}[key][detail]
+			sphere.rings = maxi(2,int(sphere.radial_segments*0.5)-1)
 			result = sphere
 		"cone","trunk","column","shard","peak":
 			var cylinder := CylinderMesh.new()
 			cylinder.height = 1.0
-			cylinder.radial_segments = 6 if key == "shard" else [10,16,24][detail]
+			cylinder.radial_segments = 6 if key == "shard" else [8,12,16][detail]
 			cylinder.top_radius = {"column":0.5, "cone":0.012, "trunk":0.335, "peak":0.135, "shard":0.025}[key]
 			cylinder.rings = 0
 			result = cylinder
@@ -109,7 +109,7 @@ func add(key: String, p: Vector3, size: Vector3, color: Color, rotation := Basis
 	batches[key].append([tr,color])
 
 func ball(p: Vector3, size: Vector3, color: Color, roll := 0.0):
-	add("ball",p,size,color,Basis(Vector3.BACK,roll))
+	add("bud" if size.length_squared() < 1150 else "ball",p,size,color,Basis(Vector3.BACK,roll))
 
 func bud(p: Vector3, size: Vector3, color: Color, roll := 0.0):
 	add("bud",p,size,color,Basis(Vector3.BACK,roll))
@@ -159,7 +159,7 @@ func bake() -> ArrayMesh:
 			for i in ns.size():
 				var n := (normal_matrix * ns[i]).normalized()
 				normals.append(n)
-				var shade := 0.92 + 0.08 * n.y
+				var shade := 0.87 + 0.13 * n.y
 				colors.append(Color(color.r*shade,color.g*shade,color.b*shade,color.a))
 			for i in faces:
 				indices.append(start+i)

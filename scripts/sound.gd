@@ -41,7 +41,11 @@ func play(key: String, pitch := 1.0, volume := 0.78):
 	voice.pitch_scale = pitch
 	voice.play()
 
-func _exit_tree():
+func silence():
+	song.stream_paused = false
 	song.stop()
 	for voice in voices:
 		voice.stop()
+
+func _exit_tree():
+	silence()

@@ -34,7 +34,7 @@ func _ready():
 	env.background_color = Color("7bdcf8")
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color("eceafa")
-	env.ambient_light_energy = 0.52
+	env.ambient_light_energy = 0.46
 	world.environment = env
 	add_child(world)
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
@@ -45,7 +45,7 @@ func _ready():
 	add_child(camera)
 	camera.current = true
 	sun.rotation_degrees = Vector3(-48,-34,0)
-	sun.light_energy = 0.74
+	sun.light_energy = 0.63
 	sun.shadow_opacity = 0.34
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	sun.directional_shadow_max_distance = 2260
@@ -74,8 +74,8 @@ func _plane(node: MeshInstance3D, shader: Shader, depth: float):
 func _configure(level: int):
 	quality = level
 	var viewport := get_viewport()
-	viewport.msaa_3d = [Viewport.MSAA_DISABLED,Viewport.MSAA_2X,Viewport.MSAA_4X][level]
-	viewport.scaling_3d_scale = [0.72,0.9,1.0][level]
+	viewport.msaa_3d = Viewport.MSAA_2X if level == 2 else Viewport.MSAA_DISABLED
+	_resolution()
 	sun.shadow_enabled = level == 2
 	library.clear()
 	area = -1
@@ -88,6 +88,13 @@ func _configure(level: int):
 		mat.albedo_color = Color("afa1a0") if i%2 else Color("756781")
 		b.material_override = mat
 		b.visible = false
+
+func _resolution():
+	# Cap the cost of the 3D pass on high-density phones. Sprites and HUD
+	# remain at full device resolution irrespective of this choice.
+	var width := maxi(1,DisplayServer.window_get_size().x)
+	var target: float = [490,720,1080][quality]
+	get_viewport().scaling_3d_scale = clampf(target / width,0.41,1.0)
 
 func _at(x: float, y: float, z := 0.0) -> Vector3:
 	return VIEW * Vector3(x-270,game.h*0.5-y,z)
@@ -199,6 +206,7 @@ func sync():
 	var dimensions := Vector2(540+game.position.x*2/game.scale.x,game.h)
 	if last_size != dimensions:
 		last_size = dimensions
+		_resolution()
 		camera.size = game.h
 		sky.mesh.size = dimensions+Vector2.ONE*4
 		veil.mesh.size = sky.mesh.size

@@ -138,6 +138,7 @@ func _back():
 			_go_home()
 		"home":
 			if test_profile.is_empty():
+				sound.silence()
 				get_tree().quit()
 
 func _act(action: String):

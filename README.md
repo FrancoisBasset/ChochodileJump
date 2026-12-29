@@ -1,6 +1,6 @@
-# Chochodile Jump 🔥
+# Chochodile Jump 🔥 · 3D Update
 
-Fais rebondir Chochodile de la prairie jusqu’aux étoiles. Ramasse huit braises, déclenche une éruption et essaie de battre ton record d’altitude.
+Incline ton téléphone pour guider Chochodile de la prairie jusqu’aux étoiles. Ramasse huit braises, déclenche une éruption et bats ton record d’altitude dans six paysages en 3D.
 
 [**Télécharger la dernière version Android**](https://github.com/FrancoisBasset/ChochodileJump/releases/latest) · [Historique](CHANGELOG.md) · [Compilation et tests](https://github.com/FrancoisBasset/ChochodileJump/actions/workflows/android.yml)
 
@@ -11,6 +11,9 @@ Fais rebondir Chochodile de la prairie jusqu’aux étoiles. Ramasse huit braise
 </p>
 
 ## Installer sur Android
+
+> **Passage de la v1.0.0 GitHub à la v1.1.0**
+> La clé de signature de la v1.0.0 était temporaire. Android demande de désinstaller cette ancienne APK avant d’installer la nouvelle. La désinstallation efface le record, les statistiques et les réglages enregistrés sur le téléphone.
 
 1. Ouvre la [page des versions](https://github.com/FrancoisBasset/ChochodileJump/releases) et télécharge la pièce jointe qui se termine par `.apk`.
 2. Ouvre le fichier sur ton téléphone. Si Android le demande, autorise temporairement l’installation depuis le navigateur ou le gestionnaire de fichiers utilisé.
@@ -24,13 +27,21 @@ Un nom de fichier terminé par `-test.apk` indique une **signature de test**. Un
 
 | Action | Téléphone | Ordinateur |
 | --- | --- | --- |
-| Aller à gauche ou à droite | Maintiens le côté voulu ou glisse le doigt | ← et →, Q et D ou A et D |
+| Aller à gauche ou à droite | Incline le téléphone ou maintiens un côté de l’écran | ← et →, Q et D ou A et D |
 | Rebondir | Automatique à la descente | Automatique |
 | Activer Éruption | Touche la jauge pleine | Espace |
 | Faire une pause ou reprendre | Bouton pause ou Retour Android | P ou Échap |
 | Commencer ou rejouer | Jouer ou Rejouer | Entrée |
 
-Active **Options → Inclinaison** pour utiliser l’accéléromètre. Le tactile fonctionne aussi dans ce mode. Traverser un bord de l’écran fait réapparaître Chochodile de l’autre côté. Le menu de pause contient une aide et les réglages audio.
+### Régler la direction
+
+L’inclinaison est activée par défaut. Abaisse le bord droit pour partir à droite ou le bord gauche pour partir à gauche. Redresse le téléphone pour freiner. Le toucher a toujours la priorité. Tu peux aussi glisser d’un côté à l’autre sans lever le doigt. Chochodile réapparaît à l’autre bord quand il traverse l’écran.
+
+Dans **Options**, observe le repère turquoise en inclinant le téléphone. Si le personnage dérive, tiens le téléphone dans ta position de jeu, touche **Calibrer** puis reste immobile une demi-seconde. La zone verte marque le centre. La sensibilité se règle de 50 à 150 %. **Inverser gauche et droite** permet d’échanger les deux directions. Si le capteur est absent, joue au toucher.
+
+Le jeu sélectionne une qualité au premier lancement. Essaie **Éco** si l’animation ralentit, **Normal** pour un compromis ou **Élevé** pour les ombres et les contours lissés. Les réglages sont accessibles depuis l’accueil et la pause.
+
+### Plateformes et bonus
 
 - **Herbe et glace** offrent un appui stable. Sur la glace, laisse plus de temps pour freiner.
 - **Bois** se déplace latéralement. **Pierre fissurée et nuage** ne servent qu’une fois.
@@ -48,7 +59,7 @@ Active **Options → Inclinaison** pour utiliser l’accéléromètre. Le tactil
 | [![Volcan](docs/zone3.png)](docs/zone3.png) | [![Mer de nuages](docs/zone4.png)](docs/zone4.png) | [![Espace](docs/zone5.png)](docs/zone5.png) |
 | 3 000 m | 5 000 m | 10 000 m |
 
-Les images de cette galerie sont rendues par Godot avec des positions de test reproductibles.
+Ces captures utilisent des positions de test reproductibles rendues par Godot. [Voir les options](docs/options.png) · [Lire les notes de la v1.1.0](docs/releases/v1.1.0.md)
 
 ## Développement
 
@@ -58,22 +69,39 @@ Le projet utilise Godot 4.7.2 standard et GDScript. Importe `project.godot` et l
 godot --headless --import
 godot --headless -s tests/simulation.gd
 godot --headless -s tests/interface.gd
+godot --headless -s tests/tilt.gd
+godot --headless --fixed-fps 30 -s tests/replay.gd
 godot
 ```
 
 - `resources/rules.gd` regroupe le pas physique, les vitesses, les seuils et les bonus.
 - `scripts/route.gd` génère les rangées et réutilise les plateformes sorties de l’écran. Chaque rangée possède un appui stable accessible sans bonus.
 - `scripts/run.gd` calcule le mouvement à 60 Hz. Les tests simulent cinq parcours de 600 rebonds et contrôlent 100 graines de génération.
-- `scripts/main.gd` gère les entrées, la pause et la navigation. `scripts/profile.gd` écrit `user://profil.cfg`.
-- `scripts/art.gd`, `world.gd` et `hud.gd` dessinent le monde et l’interface. `scripts/sound.gd` gère les volumes et les effets.
-- `godot -s tests/captures.gd` génère les captures dans `build/screens/` sur une machine disposant d’un affichage. `godot --headless -s tools/pixel_art.gd` régénère plateformes, objets et icônes.
+- `scripts/main.gd` gère les entrées, la pause et la navigation. `scripts/tilt.gd` applique la zone neutre, la sensibilité et le lissage. Godot renvoie déjà l’accélération selon les axes de l’écran en portrait.
+- `scripts/profile.gd` écrit `user://profil.cfg`. Si le profil de la v1.0 est encore disponible, la migration conserve les scores et active l’inclinaison une fois. Le choix de la désactiver est ensuite respecté. Cette migration concerne les installations qui gardent leurs données, par exemple deux APK signées avec la même clé.
+- `scripts/scene/stage.gd` place les modèles 3D dans le plan du jeu grâce à une caméra orthographique. `geometry.gd` mutualise les maillages. `landscape.gd` regroupe le décor par profondeur dans des MultiMesh et `islands.gd` construit les plateformes réutilisées pendant la montée.
+- `scripts/art.gd` ajoute la dent dans le repère de chaque pose de la planche. `world.gd` dessine le personnage, les bonus et les effets. `hud.gd` affiche les menus. `scripts/sound.gd` gère la musique et les sons.
+- La simulation avance à 60 Hz. Les trois niveaux de détail adaptent la résolution du décor, les maillages, les particules et les ombres. Le personnage et les menus conservent la résolution de l’écran. La fréquence d’affichage dépend de l’appareil.
+
+### Contrôler le rendu
+
+Sur une machine avec affichage et OpenGL, ces commandes contrôlent l’alignement des plateformes, les changements de zone et les formats d’écran. Elles génèrent aussi les captures dans `build/screens/` et un aperçu de la partie de démonstration.
+
+```bash
+godot --audio-driver Dummy -s tests/rendering.gd
+godot --audio-driver Dummy -s tests/captures.gd
+godot --audio-driver Dummy -s tests/poses.gd
+godot --disable-vsync --fixed-fps 30 --write-movie build/apercu.avi -s tests/replay.gd
+```
+
+La vidéo enchaîne des extraits d’une partie de graine 402. Le pilote de test utilise les directions et le pouvoir Éruption. La simulation continue entre les extraits. Pour régénérer les quatre images du lanceur Android, lance `godot -s tools/icons.gd` puis réimporte le projet.
 
 ## Compiler un APK
 
 1. Installe Godot 4.7.2 et ses modèles d’export, un JDK 21, les Android Platform Tools, la plateforme Android 36 et les Build Tools 36.0.0.
 2. Dans **Éditeur → Paramètres de l’éditeur → Export → Android**, indique les chemins du JDK et du SDK. Définis également `JAVA_HOME` et `ANDROID_HOME`.
 3. Exécute les tests ci-dessus, puis `tools/apk.sh` sous Linux. Il produit dans `build/` un APK optimisé et son fichier SHA-256 et valide la signature, le manifeste et l’alignement.
-4. Pour le test Android, utilise un émulateur dédié de 540 × 960 pixels avec ADB dans le PATH. Exécute `tools/smoke.sh chemin/vers/le.apk`. Les captures et le journal sont dans `build/`.
+4. Pour le test Android, utilise un émulateur dédié de 540 × 960 pixels avec ADB dans le PATH. Exécute `tools/smoke.sh chemin/vers/le.apk`. Les captures et le journal sont dans `build/`. Sur un émulateur Android 14 dédié avec un profil vierge, ajoute `TEST_SENSORS=1` devant la commande pour vérifier les deux directions, l’inversion et le calibrage par injection de valeurs dans l’accéléromètre.
 
 ## Publier une version
 
@@ -87,10 +115,10 @@ Pour une signature de production, conserve la même clé au fil des versions. En
 | `ANDROID_KEY_ALIAS` | Alias de la clé de signature |
 | `ANDROID_KEYSTORE_PASSWORD` | Mot de passe commun au keystore et à la clé |
 
-Garde le keystore et sa sauvegarde hors du dépôt. Sans keystore, le workflow produit un APK de test. Pour publier la version suivante, incrémente `version/code` dans `export_presets.cfg`, mets à jour `version/name` dans ce même fichier et `config/version` dans `project.godot`, puis pousse le tag correspondant, par exemple `v1.0.1`.
+Garde le keystore et sa sauvegarde hors du dépôt. Sans keystore, le workflow produit un APK de test. Pour publier la version suivante, incrémente `version/code` dans `export_presets.cfg`, mets à jour `version/name` dans ce même fichier et `config/version` dans `project.godot`, puis pousse le tag correspondant, par exemple `v1.1.1`.
 
 ## Crédits
 
-Projet de fans indépendant de François Basset. Le personnage est une adaptation de la planche fournie par le porteur du projet. Les droits sur Chochodile et les marques associées restent à leurs titulaires. Les décors ont été créés pour ce jeu, et la musique instrumentale et les effets sonores avec Sound. Les plateformes et objets sont dessinés en pixel art dans `tools/pixel_art.gd`.
+Projet de fans indépendant de François Basset. Le personnage est une adaptation de la planche fournie par le porteur du projet. Les droits sur Chochodile et les marques associées restent à leurs titulaires. Les décors ont été créés pour ce jeu, et la musique instrumentale et les effets sonores avec Sound. Les modèles 3D sont générés par le jeu et les pictogrammes utilisent des tracés vectoriels.
 
 [Godot](assets/Godot-LICENSE.txt) et [composants tiers](assets/Godot-COPYRIGHT.txt) · [Lilita One](assets/fonts/lilitaone-OFL.txt) · [Nunito](assets/fonts/nunito-OFL.txt).

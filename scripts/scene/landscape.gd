@@ -138,7 +138,7 @@ func _oak(x: float, y: float, size: float, z := 0.0):
 	var p := _p(x,y,z)
 	var k := size/100.0
 	var tree := Color(["45b743","90ce22","61c839","20ab65"][rng.randi_range(0,3)])
-	g.ball(p-Vector3(0,1,1),Vector3(67,5,39)*k,Color("489b49"))
+	g.ball(p-Vector3(0,1,1),Vector3(52,5,30)*k,Color("489b49"))
 	g.rod(p,p+Vector3(2,69,0)*k,13*k,Color("9d5832"))
 	for i in [-1,1]:
 		g.rod(p+UP*26*k,p+Vector3(28*i,62,2)*k,7*k,Color("aa6230"))
@@ -153,7 +153,7 @@ func _oak(x: float, y: float, size: float, z := 0.0):
 			var off := Vector3(43*cos(a),74+28*sin(a),23)
 			g.bud(p+off*k,Vector3(15,18,14)*k,tree.lightened(0.28),a)
 		for i in 7:
-			var off := Vector3(32*cos(i*4.27),74+17*sin(i*3.55),25)
+			var off := Vector3(27*cos(i*4.27),76+12*sin(i*3.55),26)
 			g.bud(p+off*k,ONE*6*k,Color("ff8332"))
 
 func _sprig(x: float, y: float, z: float, s: float, flower: bool):
@@ -193,9 +193,9 @@ func _river():
 	var widths: Array[float] = []
 	for i in 51:
 		var u := i/50.0
-		var x := 286+sin(u*9)*(53+90*u)-54*sin(u*4)
+		var x := 315+sin(u*11-.8)*(51+109*u)-57*sin(u*4)
 		centers.append(_p(x,654+u*404,u*32))
-		widths.append(3+u*176)
+		widths.append(17+u*162)
 		if i%2 == 1:
 			var offset := rng.randf_range(-0.25,0.25)*widths[i]
 			g.bud(centers[i]+Vector3(offset,0,3),Vector3(widths[i]*0.26,1+3*u,2),Color("d3ffff"))
@@ -222,9 +222,9 @@ func _meadow():
 	_band(-1100,0.28,0.77)
 	_blob(113,756,570,308,"21b985")
 	_blob(431,769,543,345,"54c769",24)
-	for i in 23:
-		var x := -80+i*32
-		var y := 632+22*sin(0.017*x)
+	for i in 19:
+		var x := -72+i*38
+		var y := 636+13*sin(0.017*x)+6*cos(i*4)
 		_oak(x,y,22+16*rng.randf(),130)
 	_band(-936,0.145,0.92)
 	_blob(270,937,1140,574,"9cde37",0,0.12)
@@ -240,7 +240,7 @@ func _meadow():
 	_blob(69,1026,498,370,"76d329",84,0.19)
 	_blob(485,1037,518,312,"90db37",95,0.18)
 	_band(-327,0.035,1.42,3)
-	for i in (64 if details>0 else 26):
+	for i in [24,42,58][details]:
 		var x := rng.randf_range(-85,625)
 		_sprig(x,872+102*rng.randf()+42*sin(x*0.009),i,rng.randf_range(0.57,1.9),i%3==0)
 	_butterflies()
@@ -303,7 +303,7 @@ func _jungle():
 		for j in 3:
 			g.ball(_p(x+33*(j-1),y-13*sin(3*i+j),52),Vector3(71,78,87),Color("3eba38") if j%2 else Color("0d9155"))
 	_band(-1070,0.19,0.55,1)
-	_cascade(99,397,85,384,0)
+	_cascade(118,410,85,368,0)
 	_cascade(207,484,35,313,0)
 	_cascade(455,420,70,354,0)
 	_blob(270,925,1002,315,"17ccc9",35,0.12)
@@ -312,7 +312,10 @@ func _jungle():
 		var x: float = 270+side*300
 		g.rod(_p(x,913),_p(x-side*18,53),133,Color("865035"))
 		for i in 4:
-			g.rod(_p(x,308+i*92),_p(x-side*(74+67*sin(i)),224+i*88),41,Color("935235"))
+			var end := _p(x-side*(74+67*sin(i)),224+i*88)
+			g.rod(_p(x,308+i*92),end,41,Color("935235"))
+			g.ball(end,Vector3(169,94,105),Color("0a945f"))
+			g.ball(end+UP*36,Vector3(106,86,88),Color("37b858"))
 		for i in 9:
 			g.ball(_p(x-side*(40+85*sin(i+side)),160+i*0.7,3*i),Vector3(155,102+i*11,157),Color("219340") if i%2 else Color("158b55"))
 		_palm(x-side*84,827,319,-side)
@@ -339,18 +342,18 @@ func _evergreen(x: float, y: float, h: float, z := 0.0):
 	var k := h/160
 	g.rod(p,p+UP*102*k,14*k,Color("755363"))
 	for i in 3:
-		var at := p+UP*(54+32*i)*k
-		var size := Vector3(92-15*i,94,92-15*i)*k
+		var at := p+UP*(51+34*i)*k
+		var size := Vector3(92-15*i,83-7*i,92-15*i)*k
 		g.add("cone",at,size,Color("187d83"))
-		g.add("cone",at+UP*11*k,size*0.90,Color("f6fdff"))
+		g.add("cone",at+UP*14*k,size*0.82,Color("f6fdff"))
 
 func _mountain(x: float, y: float, w: float, h: float):
 	var p := _p(x,y)
 	var size := Vector3(w,h,w*0.63)
 	g.add("shard",p,size,Color("6683b0"))
-	g.add("shard",p+UP*h*0.31,size*Vector3(0.49,0.405,0.49),Color("f5fcff"))
+	g.add("shard",p+UP*h*0.347,size*Vector3(0.407,0.333,0.407),Color("f5fcff"))
 	for side in [-1,1]:
-		var off := Vector3(w*side*.17,h*.126,w*.075)
+		var off := Vector3(w*side*.107,h*.195,w*.092)
 		g.add("shard",p+off,size*Vector3(0.118,0.174,0.112),Color("e4f2ff"),Basis(F,PI+side*0.3))
 
 func _alps():

@@ -172,6 +172,9 @@ func _play():
 	var top: float = game.inset
 	var base: float = game.h - game.bottom
 	var y := top + 50
+	var margin: float = game.position.x/game.scale.x
+	var rect := PackedVector2Array([Vector2(-margin,0),Vector2(540+margin,0),Vector2(540+margin,y+74),Vector2(-margin,y+74)])
+	draw_polygon(rect,PackedColorArray([Color("10214580"),Color("10214580"),Color("10214500"),Color("10214500")]))
 	box(Rect2(17,y-25,139,49),INK,24,2,Color("ffffffa1"))
 	stamp(CUP,Vector2(44,y),31)
 	words("%d m" % game.best_at_start,104,y,22,WHITE)
