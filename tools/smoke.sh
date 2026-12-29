@@ -24,7 +24,7 @@ check_game() {
     fi
     echo "Processus $pid, écran $screen."
     adb logcat -d --pid="$pid" > build/android-game.log
-    if grep -E 'SCRIPT ERROR:|FATAL EXCEPTION|Fatal signal' build/android-game.log; then exit 1; fi
+    if grep -E 'SCRIPT ERROR:|FATAL EXCEPTION|Fatal signal|Program linking failed' build/android-game.log; then exit 1; fi
     # Check rendered pixels instead of relying on dumpsys's version-specific text.
     adb exec-out screencap | python3 tools/check_screen.py "$screen"
 }

@@ -29,7 +29,7 @@ emulator -accel-check
 adb start-server
 log="$RUNNER_TEMP/emulator.log"
 emulator @jump -accel on -no-window -no-snapshot -no-boot-anim -no-audio -no-metrics \
-  -camera-back none -camera-front none -gpu swiftshader > "$log" 2>&1 &
+  -camera-back none -camera-front none -gpu swangle > "$log" 2>&1 &
 emu=$!
 cleanup() {
     tail -60 "$log"
@@ -44,6 +44,7 @@ for i in {1..90}; do
     if [[ "$(timeout 5 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == 1 ]]; then
         adb shell wm size 540x960
         adb shell wm density 240
+        adb shell settings put secure immersive_mode_confirmations confirmed
         timeout 180 tools/smoke.sh "build/$APK"
         exit 0
     fi
