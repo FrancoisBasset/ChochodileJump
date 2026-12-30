@@ -84,12 +84,7 @@ func _exercise():
 	await tap("back")
 	await tap("play")
 	check(game.screen == "play" and game.run != null,"Démarrage")
-	var waiting := Main.Run.new(402,960)
-	for i in 315:
-		waiting.step(0)
-	check(waiting.jumps>=5 and game.hud.hint_text(waiting).contains("Incline"),"Rebonds sur place sans avance du tutoriel")
-	waiting.score = 144
-	check(game.hud.hint_text(waiting).contains("étoiles"),"Annonce à la première bifurcation")
+	check(game.buttons.keys()==["pause"],"Seule commande de l’interface de jeu")
 	Input.set_accelerometer(Vector3(5.2,-8.2,0))
 	for i in 14:
 		game._physics_process(Rules.STEP)
@@ -108,26 +103,23 @@ func _exercise():
 	game._drag(4,Vector2(70,700))
 	game._physics_process(Rules.STEP)
 	check(game.steering < 0, "Changement de côté")
-	game.run.charge = 2
-	await tap("shoot")
-	check(game.run.charge==2 and game.run.shots==0,"Tir sans cible gratuit")
-	var capsule := game.run.route.platforms[4]
-	capsule.item = Rules.Item.SHIELD
-	capsule.locked = true
-	await tap("shoot")
-	check(game.run.target==capsule and game.run.charge==1,"Une braise par tir")
-	for i in 20:
-		game._physics_process(Rules.STEP)
-	check(not capsule.locked and game.pointers.has(4) and game.steering==-1,"Garder la direction pendant le tir à deux doigts")
-	game.run.charge = 8
-	await tap("ignite")
-	check(game.run.eruption and game.pointers.has(4), "Éruption multitouch")
+	touch(6,Vector2(380,904),true)
+	game._physics_process(Rules.STEP)
+	check(game.steering==1.0 and game.pointers.has(4),"Le bas à droite sert à se diriger")
+	touch(6,Vector2(380,904),false)
+	game._physics_process(Rules.STEP)
+	check(game.steering==-1,"Reprendre la première direction après le second doigt")
 	touch(4,Vector2(70,700),false)
+	touch(6,Vector2(176,904),true)
+	game._physics_process(Rules.STEP)
+	check(game.steering==-1.0,"Le bas à gauche sert à se diriger")
 	await tap("pause")
+	check(game.pointers.is_empty(),"Vider les appuis à la pause")
 	var pos := game.run.pos
+	var at := game.run.time
 	for i in 45:
 		game._physics_process(Rules.STEP)
-	check(game.run.pos == pos and game.screen == "pause", "Pause effective")
+	check(game.run.pos == pos and game.run.time == at and game.screen == "pause", "Pause effective")
 	await tap("guide")
 	await tap("back")
 	check(game.screen == "pause","Retour du guide")
@@ -141,31 +133,37 @@ func _exercise():
 	game._notification(Node.NOTIFICATION_APPLICATION_RESUMED)
 	game._notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
 	check(game.screen == "play" and not game.suspended, "Retour Android")
-	game.run.centers = 3
-	game.run._challenge()
-	check(Profile.new(PATH).data.trail==1 and game.run.completed,"Défi sauvegardé immédiatement")
-	game.run._challenge()
-	game._save_run()
-	check(Profile.new(PATH).data.completed==1,"Un seul déblocage par partie")
-	var collected := game.run.embers
-	game.run.take(Rules.Item.EMBER)
-	game.run._die("Chute libre !")
-	check(game.screen == "over", "Fin de partie")
+	touch(7,Vector2(485,815),true)
+	game.run.pos.y = game.run.camera-71
+	game.run.velocity.y = -500
+	game._physics_process(Rules.STEP)
+	check(game.screen == "over" and game.run.dead,"Chute")
+	var end := game.run
 	saved = Profile.new(PATH)
-	check(saved.data.distance == game.run.score and saved.data.embers == collected + 1 and saved.data.embers == game.run.embers and saved.data.games == 1,"Sauvegarde après une pause et une défaite")
+	check(saved.data.best==end.score and saved.data.distance==end.score and saved.data.jumps==end.jumps and saved.data.games==1,"Sauvegarde unique après pause et chute")
+	touch(7,Vector2(485,815),false)
+	check(game.screen=="over","Relâcher un mouvement à la chute ne relance pas")
+	touch(8,Vector2(181,324),true)
+	check(game.screen=="play" and game.run!=end and game.run.score==0 and game.run.pos.x==270,"Rejouer dès le premier nouvel appui")
+	touch(8,Vector2(181,324),false)
+	check(game.pointers.is_empty() and game.best_at_start==end.score,"Relance neutre avec le bon record")
+	game.run.pos.y = game.run.camera-75
+	game.run.velocity.y = -500
+	game._physics_process(Rules.STEP)
 	await tap("retry")
-	check(game.screen == "play" and game.run.pos.x == 270 and game.run.score == 0 and not game.run.dead, "Rejouer")
-	check(game.run.mission==1 and game.run.progress==0,"Rotation du défi à la nouvelle partie")
+	check(game.screen=="play" and not game.run.dead and game.profile.data.games==3,"Bouton Rejouer")
 	await tap("pause")
 	await tap("home")
 	await tap("stats")
-	check("trail0" in game.buttons and "trail1" in game.buttons and not "trail2" in game.buttons,"Couleurs gagnées ou verrouillées")
-	await tap("trail0")
-	check(Profile.new(PATH).data.trail==0,"Choix de la couleur initiale")
-	await tap("trail1")
-	check(Profile.new(PATH).data.trail==1,"Choix d’une couleur débloquée")
+	check(game.buttons.keys()==["back"],"Statistiques sans récompenses")
 	await tap("back")
-	check(game.screen == "home" and game.run == null and game.profile.data.games == 2, "Menu principal")
+	check(game.screen=="home" and not game.run,"Menu principal")
+	await tap("play")
+	game.run.pos.y = game.run.camera-82
+	game.run.velocity.y = -470
+	game._physics_process(Rules.STEP)
+	await tap("home")
+	check(game.screen=="home" and game.profile.data.games==4,"Retour au menu depuis la défaite")
 	game.queue_free()
 	await _frame_after_exit()
 	DirAccess.remove_absolute(PATH)

@@ -6,7 +6,7 @@ Dans la prairie, le premier choix arrive après cinq réceptions. Sur la partie 
 
 À 300 m, il faut déjà viser une planche mobile ou choisir la voie large. À 2 000 m, une réception sur glace prolonge le freinage. Vers 6 000 m, les appuis à usage unique s’enchaînent avec les planches. Passé 10 000 m, le rythme et le type d’appui dominant évoluent tous les 1 000 m. Dès 12 000 m, une série peut comporter quatre difficultés avant une récupération.
 
-[Voir la première bifurcation](bifurcation.png) · [Voir le tir](tir.png) · [Comparer la dent](dent.png) · [Données de la comparaison](comparaison-v1.2.0.csv)
+[Voir la première bifurcation](https://github.com/FrancoisBasset/ChochodileJump/blob/v1.2.0/docs/bifurcation.png) · [Voir le tir](https://github.com/FrancoisBasset/ChochodileJump/blob/v1.2.0/docs/tir.png) · [Comparer la dent](https://github.com/FrancoisBasset/ChochodileJump/blob/v1.2.0/docs/dent.png) · [Données de la comparaison](comparaison-v1.2.0.csv)
 
 ## Les deux voies sont-elles praticables ?
 
@@ -64,7 +64,7 @@ Les premières réceptions sont plus tolérantes. Les deux appuis possibles sont
 
 Le rendu OpenGL a été contrôlé sous Linux avec Mesa llvmpipe. Les 531 vérifications couvrent les six décors, les trois qualités, les transitions, la projection des collisions et plusieurs formats d’écran. Le test d’interface couvre 73 vérifications, dont le tir avec un second doigt, la pause, la sauvegarde, le choix des couleurs et le redémarrage. Le filtre d’inclinaison fait l’objet de 248 vérifications.
 
-Les comparatifs des [neuf poses vers la droite](visages-droite.png) et [vers la gauche](visages-gauche.png) utilisent les deux fonctions de rendu du jeu, avec un agrandissement de la bouche et le personnage à sa taille logique. Les poses de tir ont été adaptées de la planche fournie.
+Les comparatifs des [neuf poses vers la droite](https://github.com/FrancoisBasset/ChochodileJump/blob/v1.2.0/docs/visages-droite.png) et [vers la gauche](https://github.com/FrancoisBasset/ChochodileJump/blob/v1.2.0/docs/visages-gauche.png) utilisent les deux fonctions de rendu du jeu, avec un agrandissement de la bouche et le personnage à sa taille logique. Les poses de tir ont été adaptées de la planche fournie.
 
 La [première validation sur Android 14](https://github.com/FrancoisBasset/ChochodileJump/actions/runs/52598471479) a confirmé l’installation, le lancement, le sens du capteur virtuel, l’inversion, le calibrage, le déplacement tactile et la pause. Ses captures ont révélé qu’un rebond sur place pouvait déclencher trop tôt le conseil sur le détour. Le déclenchement dépend désormais de la hauteur atteinte. La procédure de publication réexécute les essais sur l’APK jointe. Aucun téléphone physique n’était disponible. Les mesures de simulation et de rendu logiciel ne valident pas la fluidité ni le confort sur un appareil réel.
 

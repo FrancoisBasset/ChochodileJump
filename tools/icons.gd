@@ -52,4 +52,4 @@ func _compose():
 		art.star(center+Vector2(-.364,-.152)*size,.055*size)
 		art.hero(center+Vector2(-.018,.475)*size,4,size,1,-.068)
 	if layer == "mono":
-		art.stamp(Art.FIRE,center,274)
+		art.hero(center+Vector2(-3,124),4,255)

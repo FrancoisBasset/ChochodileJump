@@ -1,12 +1,10 @@
 extends RefCounted
 
 const Tilt = preload("res://scripts/tilt.gd")
-const Rules = preload("res://resources/rules.gd")
-const VERSION := 3
+const VERSION := 4
 const QUALITY := ["Éco", "Normal", "Élevé"]
 const DEFAULTS := {
-	"best_combo": 0, "completed": 0, "trail": 0,
-	"best": 0, "games": 0, "distance": 0, "embers": 0, "jumps": 0,
+	"best": 0, "games": 0, "distance": 0, "jumps": 0,
 	"music": 0.56, "sfx": 0.78, "vibration": true, "tilt": true,
 	"inverted": false, "neutral": 0.0, "sensitivity": 0.5, "quality": 1
 }
@@ -28,11 +26,11 @@ func _init(file_path := "user://profil.cfg"):
 	var config := ConfigFile.new()
 	if config.load(path) != OK:
 		return
-	var legacy: bool = config.get_value("format", "version", 1) == 1
+	var version: int = config.get_value("format", "version", 1)
 	for key in DEFAULTS:
 		# 1.0 offered a default-off switch. Migrate once without undoing
 		# an explicit opt-out made in 1.1 on subsequent launches.
-		if legacy and key == "tilt":
+		if version == 1 and key == "tilt":
 			continue
 		var value = config.get_value("profil", key, data[key])
 		if typeof(value) != typeof(DEFAULTS[key]):
@@ -46,8 +44,7 @@ func _init(file_path := "user://profil.cfg"):
 				data[key] = clampf(value, -Tilt.MAX_OFFSET, Tilt.MAX_OFFSET) if key == "neutral" else clampf(value, 0.0, 1.0)
 			TYPE_BOOL:
 				data[key] = value
-	data.trail = mini(data.trail,mini(data.completed,Rules.TRAILS.size()-1))
-	if legacy:
+	if version < VERSION:
 		save()
 
 func save():

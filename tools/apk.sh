@@ -52,6 +52,12 @@ if grep -E "android.permission.INTERNET|application-debuggable" "$work/manifest.
     echo "APK de diffusion invalide" >&2
     exit 1
 fi
+unzip -Z1 "$apk" > "$work/files.txt"
+grep -Fx 'assets/assets/sprites/atlas.png.import' "$work/files.txt"
+if grep -E '^assets/(tests|build|docs|tools)/|/(tir[.]png|fire[.]wav|(fire|flame|magnet|rocket|shield)[.]svg)[.-]' "$work/files.txt"; then
+    echo "Ressources inattendues dans l’APK" >&2
+    exit 1
+fi
 sha256sum "$apk" > "$apk.sha256"
 sha256sum --check "$apk.sha256"
 if [[ -n "${GITHUB_OUTPUT:-}" ]]; then

@@ -1,76 +1,50 @@
 extends SceneTree
 
-# Copy this file and pilot.gd into a clean worktree of either release.
-# All starting bands are independent so the upper bands do not contain
-# only survivors. This benchmark measures a deliberately imprecise pilot.
+# The same distribution of input errors is replayed from independent
+# starts. High-altitude samples include every seed, not just survivors.
 const Rules = preload("res://resources/rules.gd")
 const Run = preload("res://scripts/run.gd")
 const Pilot = preload("res://tests/pilot.gd")
-const STARTS := [0,150,500,1500,3000,5000,10000,12000,15000]
-const RESTARTS := [0,170,545,1560,3090,5950,10080,12080]
-var reps := 300
+const STARTS := [0,150,500,1000,1500,3000,5000,10000,20000,50000]
+const JUMPS := 8
 
 func _initialize():
-	if not OS.get_cmdline_user_args().is_empty():
-		reps = int(OS.get_cmdline_user_args()[0])
-	print("version;band;attempts;jumps;falls;falls_100;margin_p50;margin_p10;flight_pct;choices_100;rewarding_100;stalled;seconds")
-	for i in RESTARTS.size():
-		_band(i)
+	var args := OS.get_cmdline_user_args()
+	var reps := 500 if args.is_empty() else int(args[0])
+	print("depart_m;essais;sauts;rattrapages;chutes;manques_pct;chutes_100;marge_mediane_px;marge_decile_px")
+	for start in STARTS:
+		_trial(start,reps)
 	quit()
 
-func _band(i: int):
+func _trial(start: int, reps: int):
 	var jumps := 0
 	var falls := 0
-	var flying := 0
-	var ticks := 0
-	var choices := 0
-	var rewarding := 0
+	var recovered := 0
 	var margins := PackedFloat32Array()
-	var stalled := 0
 	for k in reps:
 		var r := Run.new(7463+k,960)
-		Pilot.enter(r,RESTARTS[i])
+		Pilot.enter(r,start)
 		var pilot := Pilot.new()
-		pilot.prefer_narrow = k%3==0
+		pilot.prefer_right = k%3==0
 		pilot.fallible = true
 		pilot.tilt = k%2==0
 		pilot.noise.seed = 9841+k
-		var highest := r.peak
-		var since_gain := 0
-		var launched := -1
-		while r.score<STARTS[i+1] and not r.dead and r.jumps<45 and r.time<55:
-			var before := r.jumps
-			if before!=launched:
-				jumps += 1
-				launched = before
-			if r.charge>=Rules.CHARGE:
-				r.ignite()
-			if r.boost>0:
-				flying += 1
-			var steer := pilot.steer(r)
-			r.step(steer)
-			ticks += 1
-			if r.jumps!=before:
-				for p in r.route.platforms:
-					if is_equal_approx(p.y,r.pos.y):
-						var margin := p.width*.5+Rules.FOOT-absf(Rules.dx(p.x,r.pos.x))
-						if margin>=0:
-							margins.append(margin)
-							break
-				if r.peak>highest+30:
-					highest = r.peak
-					since_gain = 0
-				else:
-					since_gain += 1
-					if since_gain>=5:
-						stalled += 1
-						break
-		choices += pilot.choices
-		rewarding += pilot.rewarding
-		falls += int(r.dead)
+		for attempt in JUMPS:
+			jumps += 1
+			var initial := r.jumps
+			var y := r.pos.y
+			while not r.dead and initial==r.jumps:
+				r.step(pilot.steer(r))
+			if r.dead:
+				falls += 1
+				break
+			if r.pos.y <= y:
+				recovered += 1
+			else:
+				var p := r.last_landing
+				margins.append(p.width*0.5+Rules.FOOT-absf(Rules.dx(p.x,r.pos.x)))
 	margins.sort()
 	var scale := 100.0/maxi(1,jumps)
-	print("%s;%d-%d;%d;%d;%d;%.3f;%.2f;%.2f;%.2f;%.2f;%.2f;%d;%.1f" % [
-		ProjectSettings.get_setting("application/config/version"),STARTS[i],STARTS[i+1],reps,
-		jumps,falls,falls*scale,margins[margins.size()>>1],margins[floori(margins.size()*.1)],
-		100.0*flying/maxi(1,ticks),choices*scale,rewarding*scale,stalled,ticks*Rules.STEP])
+	print("%d;%d;%d;%d;%d;%.2f;%.2f;%.2f;%.2f" % [
+		start,reps,jumps,recovered,falls,(falls+recovered)*scale,falls*scale,
+		margins[margins.size()>>1],margins[floori(margins.size()*0.1)]])

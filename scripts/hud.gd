@@ -170,107 +170,20 @@ func _home():
 func _play():
 	var run: Run = game.run
 	var top: float = game.inset
-	var base: float = game.h - game.bottom
 	var y := top + 50
 	var margin: float = game.position.x/game.scale.x
 	var rect := PackedVector2Array([Vector2(-margin,0),Vector2(540+margin,0),Vector2(540+margin,y+74),Vector2(-margin,y+74)])
 	draw_polygon(rect,PackedColorArray([Color("10214580"),Color("10214580"),Color("10214500"),Color("10214500")]))
 	box(Rect2(17,y-25,139,49),INK,24,2,Color("ffffffa1"))
 	stamp(CUP,Vector2(44,y),31)
-	words("%d m" % game.best_at_start,104,y,22,WHITE)
+	words("%d m" % game.best_at_start,104,y,22 if game.best_at_start<100000 else 17,WHITE)
 	var score_text := "%d m" % run.score
-	var font_size := 38 if run.score < 10000 else 33
+	var font_size := 38 if run.score < 10000 else (33 if run.score < 1000000 else 28)
 	words(score_text,270,y+3,font_size,INK,9)
-	words(score_text,270,y,font_size,WHITE,7)
+	words(score_text,270,y,font_size,GOLD if game.best_at_start > 0 and run.score > game.best_at_start else WHITE,7)
 	var down := _register("pause",Rect2(448,top+8,84,86))
 	_pill(490,y,61,55,PAPER, Color("da9468"),down)
 	_symbol("pause",Vector2(490,y+down),INK)
-	var offset := 0
-	for pair in [[Item.SHIELD, 1 if run.shield else 0], [Item.MAGNET, run.magnet], [Item.FLAME,run.flame], [Item.ROCKET,run.boost]]:
-		if pair[1] > 0:
-			var cy := y+60+offset
-			box(Rect2(18,cy-20,78 if pair[0] != Item.SHIELD else 43,40),INK,18)
-			stamp(ITEMS[pair[0]], Vector2(40,cy),27)
-			if pair[0] != Item.SHIELD:
-				words("%ds" % ceili(pair[1]),71,cy,19)
-			offset += 46
-	var mission_text := "%s   %d/%d" % [Rules.GOALS[run.mission],run.progress,Rules.COUNTS[run.mission]]
-	if run.completed:
-		mission_text = "Défi réussi !"
-	var label_width := body_font.get_string_size(mission_text,HORIZONTAL_ALIGNMENT_LEFT,-1,18).x+53
-	var badge := Rect2(270-label_width*.5,y+32,label_width,35)
-	box(badge,INK,18,2,AQUA if run.completed else Color("ffffff77"))
-	star(badge.position+Vector2(20,17),9,AQUA if run.completed else GOLD)
-	words(mission_text,283,y+49,18,AQUA if run.completed else WHITE,0,INK,true)
-	if run.combo>=2:
-		words("×%d" % run.combo,403,y,25,GOLD,6)
-	if game.popup_t>0:
-		words(game.popup,270,y+99,25,GOLD,6)
-	var hint := hint_text(run)
-	if not hint.is_empty():
-		var length := body_font.get_string_size(hint,HORIZONTAL_ALIGNMENT_LEFT,-1,20).x+36
-		box(Rect2(270-length*.5,base-155,length,43),INK,22)
-		words(hint,270,base-134,20,WHITE,0,INK,true)
-	for sx in [-1,1]:
-		var at := Vector2(270+sx*212,base-56)
-		var filled: bool = game.steering * sx > 0.1
-		draw_circle(at,30,Color("23294fa8") if not filled else INK,true,-1,true)
-		draw_arc(at,29,0,TAU,42,GOLD if filled else Color("ffffff86"),2,true)
-		draw_polyline(PackedVector2Array([at+Vector2(-sx*6,-12), at+Vector2(sx*7,0), at+Vector2(-sx*6,12)]), GOLD if filled else WHITE,7,true)
-	var ready := run.charge>=Rules.CHARGE and run.cooldown==0
-	var bar := Rect2(105,base-89,211,66)
-	if ready:
-		halo(Vector2(210,base-56),285,130,Color(1.0,.62,.08,.56+.22*sin(game.clock*6)))
-	_register("ignite",bar)
-	box(bar,INK,32,3,GOLD if ready else PAPER)
-	stamp(FIRE,Vector2(134,base-56),35)
-	if run.boost>0:
-		words("EN VOL",218,base-67,19,GOLD)
-		var ratio := run.boost/(Rules.ERUPTION_TIME if run.eruption else Rules.ROCKET_TIME)
-		box(Rect2(161,base-54,128,12),DIM,5)
-		if ratio>.015:
-			box(Rect2(161,base-54,128*ratio,12),GOLD,5)
-	elif ready:
-		words("ÉRUPTION !",226,base-56,24,GOLD if sin(game.clock*8)>0 else WHITE)
-	else:
-		for i in Rules.CHARGE:
-			box(Rect2(159+i*17,base-53,14,11),ORANGE if i < run.charge else DIM,4)
-		words("Éruption",159,base-68,18,WHITE,0,INK,true,1)
-		words("%d/8" % run.charge,290,base-68,18,GOLD,0,INK,false,-1)
-	_fire_button(run,base)
-
-# Idle rebounds on the starting island must not advance the tutorial.
-func hint_text(run: Run) -> String:
-	if not game.interacted and run.score<68:
-		return "Incline ou touche pour te diriger" if game.profile.data.tilt else "Touche à gauche ou à droite"
-	elif run.score>=117 and run.score<190:
-		return "Suis les étoiles pour le détour bonus"
-	elif run.charge>0 and run.aim() and run.shots==0 and run.score<600:
-		return "Touche Tir pour libérer le bonus"
-	return ""
-
-func _fire_button(run: Run, base: float):
-	var ready := run.aim()!=null and run.charge>0
-	var rect := Rect2(326,base-89,109,66)
-	var down := _register("shoot",rect)
-	rect.position.y += down*.6
-	var c := rect.get_center()
-	var rim := GOLD if ready else Color("edf3ff")
-	var tint := INK if ready else Color("d3def2")
-	if ready:
-		halo(c,176,118,Color(1.0,.67,.05,.6+.22*sin(game.clock*9)))
-	box(rect,INK,32,3,rim)
-	if ready:
-		gradient_box(rect.grow(-5),Color("fff78b"),Color("ffad30"),27)
-	var aim := c-Vector2(26,0)
-	draw_arc(aim,11,0,TAU,35,tint,3,true)
-	for i in 4:
-		var v := Vector2.from_angle(PI*.5*i)
-		draw_line(aim+v*7,aim+v*16,tint,3,true)
-	draw_circle(aim,2.7,tint,true,-1,true)
-	words("TIR",c.x+15,c.y-9,21,tint)
-	words("−1",c.x+5,c.y+11,16,tint,0,INK,true)
-	stamp(FIRE,c+Vector2(24,11),17)
 
 func _card(mid: float, title: String, height: float):
 	var top := mid - height*0.5
@@ -293,72 +206,36 @@ func _pause(mid: float):
 
 func _over(mid: float):
 	var run: Run = game.run
-	var record: bool = run.score>game.best_at_start
-	_card(mid,"Fin de partie",698)
-	hero(Vector2(270,mid-162),8,93,1,.08*sin(game.clock*3))
-	words(run.cause,270,mid-140,21,DIM,0,INK,true)
-	words("%d m" % run.score,270,mid-84,61,GOLD,8)
+	var record: bool = run.score > game.best_at_start
+	_card(mid,"Fin de partie",562)
+	hero(Vector2(270,mid-66),7,104,1,0.08*sin(game.clock*3))
+	words("%d m" % run.score,270,mid-19,61 if run.score<1000000 else 50,GOLD,8)
 	if record:
 		for i in 8:
 			var a: float = i*TAU/8+game.clock
-			star(Vector2(270+cos(a)*160,mid-84+sin(a)*35),6+2*sin(3*game.clock+i),ORANGE)
-		words("Nouveau record !",270,mid-37,25,Color("b64029"))
+			star(Vector2(270+cos(a)*174,mid-19+sin(a)*35),6+2*sin(3*game.clock+i),ORANGE)
+		words("Nouveau record !",270,mid+34,26,Color("b64029"))
 	else:
-		words("Record   %d m" % game.profile.data.best,270,mid-37,24,INK)
-	var goal := Rules.next_goal(run.score)
-	var name_goal: String = Rules.BIOMES[run.biome+1] if run.biome<5 else "%d m" % goal
-	words("%s dans %d m" % [name_goal,goal-run.score],270,mid+4,20,BLUE,0,INK,true)
-	box(Rect2(78,mid+29,384,100),Color("ece8de"),23)
-	words("%s   %d/%d" % [Rules.GOALS[run.mission],run.progress,Rules.COUNTS[run.mission]],270,mid+57,21,INK,0,INK,true)
-	if run.unlock>=0:
-		draw_circle(Vector2(116,mid+98),12,Color(Rules.TRAIL_COLORS[run.unlock]),true,-1,true)
-		draw_arc(Vector2(116,mid+98),12,0,TAU,32,INK,3,true)
-		words("Traînée %s gagnée !" % Rules.TRAILS[run.unlock],284,mid+97,20,BLUE)
-	elif run.completed:
-		words("Défi réussi !",270,mid+97,22,BLUE)
-	else:
-		words("Encore %d pour réussir" % (Rules.COUNTS[run.mission]-run.progress),270,mid+97,19,DIM,0,INK,true)
-	stamp(FIRE,Vector2(117,mid+159),25)
-	words("%d braise%s   •   Série de %d" % [run.embers,"s" if run.embers>1 else "",run.best_combo],289,mid+159,19,DIM,0,INK,true)
-	_button("retry","REJOUER",mid+220,332,true)
-	_button("home","Menu principal",mid+303,332)
+		words("Record   %d m" % game.profile.data.best,270,mid+34,25,INK)
+	_button("retry","REJOUER",mid+115,332,true)
+	_button("home","Menu principal",mid+207,332)
 
 func _stats(mid: float):
-	_card(mid,"Statistiques",724)
+	_card(mid,"Statistiques",540)
 	var stats: Dictionary = game.profile.data
 	var entries := [
 		["Record","%d m" % stats.best],
 		["Parties",str(stats.games)],
 		["Distance cumulée","%d m" % stats.distance],
 		["Rebonds",str(stats.jumps)],
-		["Meilleure série","×%d" % stats.best_combo],
-		["Braises",str(stats.embers)],
-		["Zones visitées","%d / 6" % (Rules.biome(stats.best)+1 if stats.games else 0)],
-		["Défis réussis",str(stats.completed)]
+		["Décors atteints","%d / 6" % (Rules.biome(stats.best)+1 if stats.games else 0)]
 	]
 	for i in entries.size():
-		var y := mid-238+i*44
+		var y := mid-129+i*57
 		words(entries[i][0],87,y,20,INK,0,INK,true,1)
 		words(entries[i][1],451,y,22,BLUE,0,INK,false,-1)
-		draw_line(Vector2(87,y+22),Vector2(451,y+22),Color("ead5b6"),2)
-	words("Traînée %s" % Rules.TRAILS[stats.trail],270,mid+124,25,INK)
-	for i in Rules.TRAILS.size():
-		var c := Vector2(120+i*60,mid+179)
-		var earned: bool = i<=stats.completed
-		var shade := Color(Rules.TRAIL_COLORS[i]) if earned else Color("dadddf")
-		if earned:
-			c.y += _register("trail%d" % i,Rect2(c-Vector2(28,27),Vector2(56,54)))
-		draw_circle(c,23,INK if stats.trail==i else Color("b8aeb0"),true,-1,true)
-		draw_circle(c,19,shade,true,-1,true)
-		if stats.trail==i:
-			draw_polyline(PackedVector2Array([c+Vector2(-10,0),c+Vector2(-3,7),c+Vector2(11,-7)]),INK,5,true)
-		elif not earned:
-			draw_arc(c-Vector2(0,3),6,PI,TAU,18,DIM,3,true)
-			box(Rect2(c-Vector2(9,3),Vector2(18,13)),DIM,3)
-		else:
-			star(c,10)
-	words("Un défi réussi débloque une couleur" if stats.completed<5 else "Toutes les couleurs débloquées !",270,mid+232,18,DIM,0,INK,true)
-	_button("back","Retour",mid+299)
+		draw_line(Vector2(87,y+27),Vector2(451,y+27),Color("ead5b6"),2)
+	_button("back","Retour",mid+202)
 
 func _switch_row(key: String, title: String, y: float):
 	var active: bool = game.profile.data[key]
@@ -426,22 +303,20 @@ func _credits(mid: float):
 
 func _guide(mid: float):
 	_card(mid,"Comment jouer",758)
-	var lines := ["Incline ou touche un côté pour bouger.","Chochodile rebondit tout seul.","Traverse un bord pour changer de côté."]
+	var lines := ["Chochodile saute tout seul.","Incline le téléphone ou maintiens un côté.","Traverse un bord pour ressortir à l’opposé."]
 	for i in lines.size():
-		words(lines[i],270,mid-261+29*i,19,INK,0,INK,true)
-	for row in [[Tile.ICE,"Glace glissante"],[Tile.VOLCANO,"Tremplin"],[Tile.MAGMA,"Magma mortel"]]:
-		var i: int = [Tile.ICE,Tile.VOLCANO,Tile.MAGMA].find(row[0])
-		ledge(Vector2(143,mid-163+44*i),86,row[0])
-		words(row[1],215,mid-153+44*i,20,INK,0,INK,true,1)
-	words("Nuages et roches fissurées à usage unique",270,mid-19,17,DIM,0,INK,true)
-	for i in 4:
-		var x := 106+192*(i%2)
-		var y := mid+23+43*floori(i/2.0)
-		stamp(ITEMS[2+i], Vector2(x,y),31)
-		words(["Saut haut","Fusée","Bouclier","Aimant"][i],x+22,y,18,INK,0,INK,true,1)
-	draw_line(Vector2(87,mid+99),Vector2(451,mid+99),Color("ead5b6"),2)
-	words("Tir ou Éruption ?",270,mid+131,26,Color("b64029"))
-	for i in 4:
-		var line: String = ["1 braise ouvre la capsule dans le viseur.","8 braises te propulsent de 171 m.","Vise 3 centres de suite pour une braise.","Suis les étoiles pour les détours bonus."][i]
-		words(line,270,mid+168+i*29,18,INK,0,INK,true)
-	_button("back","Retour",mid+318)
+		words(lines[i],270,mid-257+30*i,18,INK,0,INK,true)
+	draw_line(Vector2(87,mid-164),Vector2(453,mid-164),Color("ead5b6"),2)
+	var tiles := [
+		[Tile.GRASS,"Herbe","Stable et réutilisable."],
+		[Tile.WOOD,"Radeau","Anticipe son déplacement."],
+		[Tile.CRACKED,"Roche fissurée","Elle casse au premier saut."],
+		[Tile.ICE,"Glace","Freine avant de te poser."],
+		[Tile.CLOUD,"Nuage","Il se dissipe à ton passage."]
+	]
+	for i in tiles.size():
+		var y := mid-120+i*81
+		ledge(Vector2(131,y),76,tiles[i][0])
+		words(tiles[i][1],196,y-13,25,INK,0,INK,false,1)
+		words(tiles[i][2],196,y+13,18,DIM,0,INK,true,1)
+	_button("back","Retour",mid+310)

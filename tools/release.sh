@@ -9,19 +9,16 @@ notes="$(mktemp)"
 trap 'rm -f "$notes"' EXIT
 printf '[**Télécharger Chochodile Jump pour Android**](https://github.com/%s/releases/download/%s/%s)\n\n' "$GH_REPO" "$tag" "$APK" > "$notes"
 media=(docs/{menu,prairie,zone1,zone2,zone3,zone4,zone5,options}.png)
-if [[ "$tag" == v1.2.0 ]]; then
-    title="$title — À toi de choisir la voie"
-    media+=(docs/{bifurcation,tir,aide,collection,defaite,dent,visages-droite,visages-gauche}.png)
-    media+=(docs/{comparaison-v1.2.0.csv,tests-v1.2.0.md})
+movie="ChochodileJump-$tag.mp4"
+test -s "$movie"
+media+=("$movie")
+printf '[Voir la partie de démonstration](https://github.com/%s/releases/download/%s/%s) · [Vérifier le SHA-256](https://github.com/%s/releases/download/%s/%s.sha256)\n\n' "$GH_REPO" "$tag" "$movie" "$GH_REPO" "$tag" "$APK" >> "$notes"
+if [[ "$tag" == v1.3.0 ]]; then
+    title="$title — Pure Arcade"
+    media+=(docs/{aide,defaite}.png docs/{parcours-v1.3.0.csv,precision-v1.3.0.csv,tests-v1.3.0.md})
     cat >> "$notes" <<'NOTE'
-> **Installation depuis la v1.1.0 de GitHub**
-> La clé de signature a changé. Android demande de désinstaller la v1.1.0 avant d’installer la v1.2.0. **La désinstallation efface le record, les statistiques et les réglages locaux.**
-
-NOTE
-elif [[ "$tag" == v1.1.0 ]]; then
-    title="$title — 3D Update"
-    cat >> "$notes" <<'NOTE'
-> **Si tu as installé la v1.0.0 de GitHub**, désinstalle-la avant d’installer cette version. La clé de signature a changé. La désinstallation efface les records et réglages locaux.
+> **Installation depuis la v1.2.0 de GitHub**
+> La clé de signature a changé. Android demande de désinstaller la v1.2.0 avant d’installer la v1.3.0. **La désinstallation efface le record, les statistiques et les réglages locaux.**
 
 NOTE
 fi

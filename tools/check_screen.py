@@ -24,7 +24,9 @@ def check(screen, data):
     # Generous bounds allow for the safe area and button highlights.
     regions = {
         "menu": ((110, 640, 430, 788), (255, 215, 65), 0.095),
-        "jeu": ((138, 795, 403, 947), (35, 41, 79), 0.10),
+        "jeu": ((17, 18, 156, 90), (35, 41, 79), 0.23),
+        "reprise": ((17, 18, 156, 90), (35, 41, 79), 0.23),
+        "defaite": ((110, 547, 430, 640), (255, 215, 65), 0.095),
         # Visible red body to the right of the initial x=270.
         "tactile": ((317, 324, 500, 787), (235, 84, 55), 0.0035),
         "pause": ((60, 218, 480, 735), (255, 249, 233), 0.32),
@@ -43,10 +45,17 @@ def check(screen, data):
     print(f"{screen} : couleur attendue sur {ratio:.1%} de la zone de contrôle")
     if ratio < minimum:
         raise SystemExit(f"Écran {screen} non reconnu.")
-    if screen == "jeu":
-        sight = coverage((337, 887, 371, 921), (211, 222, 242), 33, 1)
-        if sight < 0.095:
-            raise SystemExit(f"Viseur du bouton Tir absent ({sight:.1%}).")
+    if screen in ("jeu", "reprise"):
+        pause = coverage((472, 29, 508, 76), (35, 41, 79), 26, 1)
+        if pause < 0.10:
+            raise SystemExit(f"Bouton de pause absent ({pause:.1%}).")
+        bottom = coverage((138, 820, 403, 942), (35, 41, 79), 18)
+        if bottom > 0.04:
+            raise SystemExit(f"Interface inattendue en bas du jeu ({bottom:.1%}).")
+    if screen == "defaite":
+        card = coverage((69, 220, 470, 731), (255, 249, 233))
+        if card < 0.32:
+            raise SystemExit(f"Écran de fin absent ({card:.1%}).")
     if screen == "menu":
         # A visible UI on a black framebuffer is not a successful 3D launch.
         sky = coverage((35, 5, 490, 60), (43, 149, 229), 55)

@@ -65,14 +65,22 @@ fi
 adb shell input tap 270 713
 sleep 3
 check_game jeu
-# An empty shot must leave the character controllable. Hold the right
-# half for one short move from the spawn pad to the first island.
-adb shell input tap 380 904
-sleep 0.35
-adb exec-out screencap -p > build/android-tir.png
-adb shell input swipe 482 680 482 680 290
+# The bottom of the screen is now entirely available for steering.
+adb shell input swipe 380 896 380 896 290
 sleep 2
 check_game tactile
 adb shell input keyevent KEYCODE_BACK
 sleep 2
 check_game pause
+# Start another run, go left into open sky, then retry with a single
+# tap outside the main button. Old held directions must not survive.
+adb shell input tap 270 682
+sleep 2
+adb shell input tap 270 713
+sleep 3
+adb shell input swipe 155 896 155 896 470
+sleep 4
+check_game defaite
+adb shell input tap 173 814
+sleep 3
+check_game reprise

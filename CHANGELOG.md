@@ -1,5 +1,15 @@
 # Historique
 
+## 1.3.0 · Pure Arcade
+
+- La hauteur devient l’unique objectif. Suppression des objets, des pouvoirs, des tirs, des tremplins, des défis, des combos et des jauges.
+- Parcours aléatoires avec progression continue dès les premières plateformes. Largeur et densité décroissantes, écarts verticaux et horizontaux croissants. Chaque saut réserve une marge pour le déplacement et le freinage.
+- Les radeaux, les roches fissurées, la glace puis les nuages éphémères apparaissent dès les premières centaines de mètres. Les nuages jouables se distinguent du ciel par une base violette.
+- Interface de jeu réduite à la hauteur, au record et à la pause. Les deux côtés de l’écran restent disponibles pour le tactile. Un appui après une chute relance immédiatement la partie.
+- Les rebonds sur l’île de départ laissent le score à zéro. Le profil conserve le record et les options si les données sont encore présentes.
+- Six décors en 3D, inclinaison par défaut et commandes tactiles. Android `versionCode` 4, paquet `com.francoisbasset.chochodilejump`. La signature de test change par rapport à la v1.2.0 publiée. La désinstallation efface les données locales.
+- [Mesures et contrôles](docs/tests-v1.3.0.md) · [Notes de version](docs/releases/v1.3.0.md).
+
 ## 1.2.0 · À toi de choisir la voie
 
 - Dent inférieure replacée sur la lèvre en fonction de chaque pose et de la perspective. Icônes Android actualisées.

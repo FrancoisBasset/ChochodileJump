@@ -160,8 +160,6 @@ func _background(altitude: int, t: float, peak: float, playing: bool):
 		veil.material_override.set_shader_parameter("amount",sin(s*PI))
 		veil.material_override.set_shader_parameter("mist", Color(a[4]).lerp(Color(b[4]),s).lightened(.28))
 	sun.light_color = Color(a[5]).lerp(Color(b[5]),s)
-	if area == 3:
-		terrain.lava.emission_energy_multiplier = 0.22+sin(t*5.6)*0.12
 
 func shatter(where: Vector2):
 	if quality < 0:

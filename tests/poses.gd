@@ -9,7 +9,7 @@ func _initialize():
 func _capture():
 	DirAccess.make_dir_recursive_absolute("res://build/screens")
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
-	root.size = Vector2i(1050,1120)
+	root.size = Vector2i(1400,765)
 	root.add_child(art)
 	art.draw.connect(_poses)
 	await process_frame
@@ -19,6 +19,6 @@ func _capture():
 	quit(0 if result == OK else 1)
 
 func _poses():
-	art.draw_rect(Rect2(0,0,1050,1120),Color("8ddbf0"))
-	for i in 9:
-		art.hero(Vector2(175+350*(i%3),340+365*floori(i/3.0)),i,310)
+	art.draw_rect(Rect2(0,0,1400,765),Color("8ddbf0"))
+	for i in Art.FRAMES.size():
+		art.hero(Vector2(175+350*(i%4),340+365*floori(i/4.0)),i,310)

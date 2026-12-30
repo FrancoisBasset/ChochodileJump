@@ -3,20 +3,15 @@ extends Node2D
 const Rules = preload("res://resources/rules.gd")
 const Run = preload("res://scripts/run.gd")
 const Tile = Rules.Tile
-const Item = Rules.Item
 const LABEL := preload("res://assets/fonts/lilitaone.ttf")
 const TEXT := preload("res://assets/fonts/nunito.ttf")
 const ACTOR := preload("res://assets/sprites/atlas.png")
 const CUP := preload("res://assets/ui/cup.svg")
-const FIRE := preload("res://assets/ui/fire.svg")
-const ITEMS := [null,FIRE,preload("res://assets/ui/flame.svg"),
-	preload("res://assets/ui/rocket.svg"),preload("res://assets/ui/shield.svg"),
-	preload("res://assets/ui/magnet.svg")]
 # Tight rects avoid surrounding marks. Feet stay on one baseline in every pose.
 const FRAMES := [
 	Rect2(102,57,249,305), Rect2(491,90,267,269), Rect2(930,40,246,302),
 	Rect2(97,422,251,319), Rect2(501,424,262,308), Rect2(917,421,250,333),
-	Rect2(88,842,263,320), Rect2(451,827,305,348), Rect2(875,850,312,314)
+	Rect2(88,842,263,320), Rect2(875,850,312,314)
 ]
 # Hand-traced contours in the coordinate system of the original atlas.
 # Two cubic curves meet at the rounded tip. The last two controls trace
@@ -36,8 +31,6 @@ const JAW := [
 	 Vector2(1103,609),Vector2(1110,613),Vector2(1112,616),Vector2(1108,620),Vector2(1104,622)],
 	[Vector2(275,1044.7),Vector2(274,1039),Vector2(275,1031),Vector2(278,1031),
 	 Vector2(281,1030),Vector2(287,1035),Vector2(289,1037),Vector2(286,1041),Vector2(281,1043)],
-	[Vector2(701.5,1024.5),Vector2(701,1020),Vector2(702,1012),Vector2(704,1012),
-	 Vector2(706,1011),Vector2(712,1016),Vector2(714,1018.5),Vector2(711,1022),Vector2(706,1024)],
 	[Vector2(1051,1000),Vector2(1054,1002),Vector2(1060,1008),Vector2(1062,1006.5),
 	 Vector2(1064,1005),Vector2(1064,999),Vector2(1063,995),Vector2(1059,996),Vector2(1055,998)]
 ]
@@ -128,8 +121,6 @@ func halo(center: Vector2, width: float, height: float, color: Color):
 func hero(feet: Vector2, frame: int, size: float, face := 1, angle := 0.0, tint := WHITE, stretch := 1.0):
 	var src: Rect2 = FRAMES[frame]
 	var offset := Vector2(-src.size.x * 0.5, -src.size.y)
-	if frame == 7:
-		offset += Vector2(-20,32)
 	var scale_factor := size / 310.0
 	draw_set_transform(feet,angle,Vector2(face/stretch,stretch)*scale_factor)
 	draw_texture_rect_region(ACTOR,Rect2(offset,src.size),src,tint)
@@ -142,18 +133,28 @@ func hero(feet: Vector2, frame: int, size: float, face := 1, angle := 0.0, tint 
 	draw_set_transform(Vector2.ZERO)
 
 func ledge(p: Vector2, w: float, kind: int):
-	# A compact diagram for the help card.
-	var ice := kind == Tile.ICE
-	var danger := kind == Tile.MAGMA
-	var tint := Color("24baf2") if ice else (Color("fa4538") if danger else Color("fe9225"))
-	var underside := Color("2367b3") if ice else Color("683450")
-	var edge := Rect2(p - Vector2(w*.5,0), Vector2(w,23))
-	box(edge,underside,11)
-	box(Rect2(edge.position,Vector2(w,16)),tint,9)
-	box(Rect2(edge.position+Vector2(5,2),Vector2(w-10,6)),tint.lightened(.56),5)
-	if danger or ice:
-		for i in 5:
-			var start := p + Vector2(15*(i-2),-1 if danger else 18)
-			draw_colored_polygon(PackedVector2Array([start+Vector2(-7,1),start+Vector2(0,-12 if danger else 11),start+Vector2(7,1)]),tint)
-	else:
-		draw_polyline(PackedVector2Array([p+Vector2(-11,14),p+Vector2(0,6),p+Vector2(11,14)]),WHITE,5,true)
+	# Pocket versions of the five surfaces for the guide.
+	var top: Color = [Color("65d63a"),Color("64dcfe"),Color("b8a398"),WHITE,Color("ec9646")][kind]
+	var base: Color = [Color("a35338"),Color("2870b7"),Color("695a78"),Color("7d46c5"),Color("823e33")][kind]
+	var corner := 12 if kind == Tile.CLOUD else 7
+	box(Rect2(p.x-w*0.5,p.y-11,w,25),base,corner,2)
+	box(Rect2(p.x-w*0.5+2,p.y-9,w-4,14),top,corner)
+	box(Rect2(p.x-w*0.5+6,p.y-8,w-12,5),top.lightened(0.45),4)
+	match kind:
+		Tile.CLOUD:
+			for i in [-1,0,1]:
+				draw_circle(p+Vector2(i*19,-6),11 if i else 16,Color("b78cfb"),true,-1,true)
+				draw_circle(p+Vector2(i*19,-4),11 if i else 16,WHITE,true,-1,true)
+		Tile.ICE:
+			for i in range(-2,3):
+				var start := p + Vector2(12*i,6)
+				draw_colored_polygon(PackedVector2Array([start+Vector2(-6,0),start+Vector2(0,14-abs(i)*2),start+Vector2(6,0)]),top)
+		Tile.CRACKED:
+			for i in [-1,1]:
+				var a := p+Vector2(13*i,-9)
+				draw_polyline(PackedVector2Array([a,a+Vector2(-5,7),a+Vector2(3,10),a+Vector2(-3,19)]),INK,3,true)
+		Tile.WOOD:
+			for side in [-1,1]:
+				box(Rect2(p.x+side*24-3,p.y-10,6,23),base,2)
+				var tip := p+Vector2(side*(w*0.5+10),0)
+				draw_polyline(PackedVector2Array([tip+Vector2(-side*5,-5),tip,tip+Vector2(-side*5,5)]),INK,4,true)

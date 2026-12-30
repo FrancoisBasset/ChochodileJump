@@ -8,7 +8,6 @@ const Sound = preload("res://scripts/sound.gd")
 const Stage = preload("res://scripts/scene/stage.gd")
 const World = preload("res://scripts/world.gd")
 const Hud = preload("res://scripts/hud.gd")
-const Item = Rules.Item
 const Tile = Rules.Tile
 
 var profile: Profile
@@ -24,19 +23,15 @@ var inset := 0.0
 var bottom := 0.0
 var clock := 0.0
 var elapsed := 0.0
-var popup := ""
-var popup_t := 0.0
 var best_at_start := 0
-var last_saved := Vector3i.ZERO
+var last_saved := Vector2i.ZERO
 var pointers := {}
 var buttons := {}
 var held := {}
 var suspended := false
-var boosted := false
 var steering := 0.0
 var motion := Tilt.new()
 var calibration_status := ""
-var interacted := false
 var test_profile := ""
 
 func _ready():
@@ -65,7 +60,6 @@ func _resize():
 			bottom = clampf(float(real.y - safe.end.y) / real.y * h, 0.0, 72.0)
 	if run:
 		run.height = h
-		run.top_inset = inset
 		run.route.populate(run.camera, run.camera + h)
 	buttons.clear()
 	_redraw()
@@ -92,31 +86,26 @@ func _switch(next: String):
 	_redraw()
 
 func _update_audio():
-	sound.configure(profile.data, screen == "play", boosted and screen == "play", suspended or screen == "pause")
+	sound.configure(profile.data, screen == "play", suspended or screen == "pause")
 
 func start(seed_value := -1):
-	run = Run.new(randi() if seed_value == -1 else seed_value,h,profile.data.games%Rules.GOALS.size())
-	run.top_inset = inset
+	run = Run.new(randi() if seed_value == -1 else seed_value,h)
 	run.effect.connect(_effect)
 	profile.data.games += 1
-	last_saved = Vector3i.ZERO
+	last_saved = Vector2i.ZERO
 	best_at_start = profile.data.best
 	profile.save()
-	interacted = false
-	boosted = false
-	popup_t = 0.0
+	stage.broken_at = -5.0
 	world.reset()
 	_switch("play")
 
 func _save_run():
 	if run:
-		var now := Vector3i(run.score, run.embers, run.jumps)
+		var now := Vector2i(run.score, run.jumps)
 		var delta := now - last_saved
 		profile.data.distance += delta.x
-		profile.data.embers += delta.y
-		profile.data.jumps += delta.z
+		profile.data.jumps += delta.y
 		profile.data.best = maxi(profile.data.best, run.score)
-		profile.data.best_combo = maxi(profile.data.best_combo,run.best_combo)
 		last_saved = now
 	profile.save()
 
@@ -175,30 +164,7 @@ func _act(action: String):
 			if action == "vibration":
 				_buzz(32)
 			profile.save()
-		"trail0", "trail1", "trail2", "trail3", "trail4", "trail5":
-			var index := int(action.right(1))
-			if index<=profile.data.completed:
-				profile.data.trail = index
-				profile.save()
-		"shoot":
-			if not run.shoot():
-				if run.boost>0:
-					_note("Vol en cours")
-				elif run.charge<=0:
-					_note("Il te faut une braise")
-				elif not run.target:
-					_note("Pas de cible en vue")
-			return
-		"ignite":
-			if not run.ignite():
-				if run.cooldown:
-					_note("Encore %d rebond%s" % [run.cooldown,"s" if run.cooldown>1 else ""])
-				elif run.target:
-					_note("Tir en cours")
-				else:
-					_note("Ramasse 8 braises !")
-			return
-	sound.play("pick", 0.84, 0.46)
+	sound.play("click", 0.84, 0.46)
 
 func _notification(what: int):
 	if not is_node_ready():
@@ -221,69 +187,16 @@ func _buzz(ms: int):
 	if OS.get_name() == "Android" and profile.data.vibration:
 		Input.vibrate_handheld(ms)
 
-func _note(message: String):
-	popup = message
-	popup_t = 1.25
-
 func _effect(event: String, where: Vector2, value: int):
 	match event:
 		"land":
-			world.burst(where, Color("fff5d5"), 6)
-			if value == Tile.VOLCANO:
-				world.burst(where, Color("ff8c28"), 22)
-				sound.play("fire")
-				_buzz(24)
-			elif value == Tile.CRACKED:
+			if value == Tile.CRACKED:
 				stage.shatter(where)
 				sound.play("break")
-				world.burst(where, Color("736187"), 10)
+				_buzz(13)
 			else:
+				world.burst(where, value == Tile.CLOUD)
 				sound.play("land", randf_range(0.94,1.08), 0.42)
-		"pickup":
-			sound.play("pick", 0.96 + run.charge * 0.035)
-			world.burst(where + Vector2(0,36), Color(Rules.PALETTE[value]), 12)
-			if value != Item.EMBER:
-				_note(Rules.ITEM_NAMES[value])
-				_buzz(14)
-		"center":
-			if value%3==0 or run.centers==1:
-				world.award(where,"Au centre !" if value==1 else "Centre ×%d   +1" % value)
-		"detour":
-			world.award(where,"Détour réussi !")
-			sound.play("pick",1.3)
-		"complete":
-			profile.data.completed += 1
-			if profile.data.completed<Rules.TRAILS.size():
-				run.unlock = profile.data.completed
-				profile.data.trail = run.unlock
-				_note("Traînée %s gagnée !" % Rules.TRAILS[run.unlock])
-			else:
-				_note("Défi réussi !")
-			world.burst(where,Color(Rules.TRAIL_COLORS[profile.data.trail]),21)
-			sound.play("pick",1.48)
-			_buzz(25)
-			_save_run()
-		"shoot":
-			sound.play("fire",1.32,.68)
-			_buzz(10)
-		"hit":
-			world.burst(where,Color("ffea92"),19)
-			sound.play("break",1.26)
-			world.award(where,Rules.ITEM_NAMES[value]+" !")
-		"ready":
-			_note("Éruption prête !")
-		"eruption":
-			sound.play("fire", 0.85)
-			world.burst(where, Color("ffcb35"), 28)
-			_buzz(32)
-			_note("Éruption !")
-		"block":
-			_note("Bouclier utilisé")
-			world.burst(where, Color("57e3fc"), 18)
-			sound.play("break")
-		"biome":
-			_note(Rules.BIOMES[value])
-			sound.play("pick", 1.4)
 		"lost":
 			sound.play("lost")
 			_buzz(60)
@@ -309,11 +222,7 @@ func _physics_process(dt: float):
 		steering = pointers.values().back()
 	elif profile.data.tilt and is_zero_approx(steering):
 		steering = axis
-	interacted = interacted or absf(steering) > 0.1
 	run.step(steering)
-	if boosted != (run.boost > 0):
-		boosted = run.boost > 0
-		_update_audio()
 	if run.score - last_saved.x >= 500:
 		_save_run()
 
@@ -324,7 +233,6 @@ func _process(dt: float):
 	elapsed += dt
 	if screen == "play":
 		world.advance(dt)
-		popup_t = maxf(0, popup_t - dt)
 	_redraw()
 
 func _input(event: InputEvent):
@@ -333,13 +241,9 @@ func _input(event: InputEvent):
 			KEY_ESCAPE, KEY_P:
 				if event.keycode == KEY_ESCAPE or screen in ["pause", "play"]:
 					_back()
-			KEY_F:
-				if screen=="play":
-					_act("shoot")
 			KEY_SPACE, KEY_ENTER:
 				match screen:
 					"home", "over": _act("play")
-					"play": _act("ignite")
 					"pause": _act("resume")
 	elif event is InputEventScreenTouch:
 		_pointer(event.index, to_local(event.position), event.pressed, event.canceled)
@@ -371,7 +275,10 @@ func _drag(id: int, p: Vector2):
 func _pointer(id: int, p: Vector2, pressed: bool, canceled: bool):
 	var action := _hit(p)
 	if pressed and not canceled:
-		if action == "" and screen == "play":
+		if screen == "over" and action != "home":
+			# Restart on the new press, never the release of a held direction.
+			_act("retry")
+		elif action == "" and screen == "play":
 			pointers[id] = -1.0 if p.x < Rules.WIDTH / 2 else 1.0
 		else:
 			held[id] = action
@@ -385,6 +292,6 @@ func _pointer(id: int, p: Vector2, pressed: bool, canceled: bool):
 		if button in ["music", "sfx", "sensitivity"]:
 			profile.save()
 			if button == "sfx":
-				sound.play("pick")
+				sound.play("click")
 		elif action == button:
 			_act(action)

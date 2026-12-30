@@ -2,14 +2,13 @@ extends RefCounted
 
 const Geometry = preload("res://scripts/scene/geometry.gd")
 const Tile = preload("res://resources/rules.gd").Tile
-const HOME := 7
+const HOME := Tile.WOOD + 1
 const UP := Vector3.UP
 const ONE := Vector3.ONE
 const F := Vector3.BACK
 var models: Array[Mesh] = []
 var lit := StandardMaterial3D.new()
 var ice := StandardMaterial3D.new()
-var lava := StandardMaterial3D.new()
 var g: Geometry
 
 func _init(detail: int, library: Dictionary):
@@ -24,11 +23,7 @@ func _init(detail: int, library: Dictionary):
 	ice.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	ice.albedo_color.a = 0.89
 	ice.cull_mode = BaseMaterial3D.CULL_BACK
-	lava = lit.duplicate()
-	lava.emission_enabled = true
-	lava.emission = Color("ff4500")
-	lava.emission_energy_multiplier = 0.15
-	for kind in 8:
+	for kind in HOME+1:
 		match kind:
 			Tile.GRASS, HOME:
 				_grass(kind == HOME)
@@ -40,15 +35,11 @@ func _init(detail: int, library: Dictionary):
 				_cloud()
 			Tile.WOOD:
 				_raft()
-			Tile.VOLCANO, Tile.MAGMA:
-				_volcano(kind == Tile.MAGMA)
 		models.append(g.bake())
 
 func material(kind: int) -> StandardMaterial3D:
 	if kind == Tile.ICE:
 		return ice
-	if kind == Tile.MAGMA:
-		return lava
 	return lit
 
 func _grass(home: bool):
@@ -114,12 +105,18 @@ func _rock():
 			p += off
 
 func _cloud():
-	g.ball(Vector3(0,-15,0),Vector3(138,26,52),Color("c1dff6"))
-	for i in 7:
-		var x := (i-3)*17.0
-		var r := 32.0+cos(3*i)*5.0
-		g.ball(Vector3(x,-12,9*sin(2*i)),Vector3(37,r,45),Color("fbfeff"))
-		g.bud(Vector3(x,-15,19),Vector3(25,r*0.57,22),Color("ecfaff"))
+	# A violet underside and three broad lobes distinguish playable clouds
+	# from the distant banks of white mist in the mountains and sky.
+	g.add("loaf",Vector3(0,-17,0),Vector3(132,17,48),Color("7744bf"))
+	g.add("loaf",Vector3(0,-10,0),Vector3(138,15,51),Color("c49eff"))
+	for i in [-1,0,1]:
+		var x: float = 43.0*i
+		var height := 35.0 if i==0 else 26.0
+		g.ball(Vector3(x,-13,0),Vector3(54,height,52),Color("e7ceff"))
+		g.ball(Vector3(x,-10,2),Vector3(52,height-3,51),Color("fdf5ff"))
+		g.bud(Vector3(x,-12,21),Vector3(37,13,12),Color("ecd6ff"))
+	for side in [-1,1]:
+		g.rod(Vector3(15*side,-21,23),Vector3(42*side,-21,23),3,Color("f8ceff"),"column")
 
 func _raft():
 	for i in 3:
@@ -132,18 +129,3 @@ func _raft():
 		for i in 2:
 			var end := Vector3(x*0.65,-11,26)
 			g.rod(end,end+Vector3(-signf(x)*9,(i*2-1)*6,0),4,Color("fff5bf"),"column")
-
-func _volcano(danger: bool):
-	g.add("slab",Vector3(0,-18,0),Vector3(137,20,51),Color("452b50"))
-	g.add("loaf",Vector3(0,-10,0),Vector3(140,14,54),Color("ff5127") if danger else Color("ff9626"))
-	g.add("slab",Vector3(0,-4,0),Vector3(140,8,53),Color("aa2638") if danger else Color("7b3d51"))
-	for i in 6:
-		g.add("shard", Vector3(-52+21*i,-13,25),Vector3(16,19-5*cos(i),7), Color("ffb627") if danger else Color("ffe963"), Basis(F,PI-0.26))
-		if danger:
-			g.add("cone",Vector3(-52+21*i,10,1),Vector3(21,27,24),Color("ff4726"))
-			g.add("cone",Vector3(-52+21*i,15,1),Vector3(13,18,14),Color("ffec88"))
-	if not danger:
-		g.add("disc", Vector3(0,0,1),Vector3(91,5,45),Color("ffb630"))
-		for x in [-1,1]:
-			for y in [0,-9]:
-				g.rod(Vector3(0,y,30),Vector3(11*x,y-6,30),5,Color("fff7ce"),"column")

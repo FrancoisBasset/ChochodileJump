@@ -2,9 +2,13 @@ extends RefCounted
 
 const Rules = preload("res://resources/rules.gd")
 const Tile = Rules.Tile
-const Item = Rules.Item
+const INTRO := [85, 210, 385, 660]
+const TYPES := [Tile.WOOD, Tile.CRACKED, Tile.ICE, Tile.CLOUD]
 
 class Platform:
+	# Vapour starts thinning when the player passes it on the way up.
+	# Even the lowest eligible cloud survives the complete downward crossing.
+	const LIFETIME := 0.76
 	var x: float
 	var y: float
 	var origin: float
@@ -13,251 +17,162 @@ class Platform:
 	var amplitude: float
 	var rate: float
 	var kind: int
-	var item: int
-	var item_pos: Vector2
-	var amount: int
-	var locked: bool
-	var attracted: bool
-	var on_route: bool
-	var fork: int
-	var leg: int
-	var join: int
-	var required_legs: int
-	var launch: float
-	var visited: bool
 	var fade: float
 	var bounce: float
 	var broken: bool
+	var remaining: float
 
-	func reset(px: float, py: float, w: float, type: int, prize: int, main: bool):
+	func reset(px: float, py: float, w: float, type: int):
 		x = px
 		origin = px
 		y = py
 		width = w
 		kind = type
-		item = prize
-		item_pos = Vector2(x, y + 52.0)
-		amount = 1
-		locked = false
-		attracted = false
-		on_route = main
-		fork = 0
-		leg = 0
-		join = 0
-		required_legs = 0
-		launch = 1050.0
-		visited = false
 		fade = 1.0
 		bounce = 0.0
 		broken = false
-		amplitude = 14.0
-		rate = 1.3
+		remaining = -1.0
+		phase = 0.0
+		amplitude = 0.0
+		rate = 0.0
 
 	func advance(dt: float, t: float):
 		if kind == Tile.WOOD:
 			x = origin + sin(t * rate + phase) * amplitude
-			if not attracted:
-				item_pos.x = x
+		if remaining > 0.0:
+			remaining = maxf(0.0, remaining-dt)
+			if remaining == 0.0:
+				broken = true
 		if broken:
-			fade = maxf(0.0, fade - dt * (2.4 if kind == Tile.CLOUD else 8.0))
-		bounce = maxf(0.0, bounce - dt * 5.0)
+			fade = maxf(0.0, fade-dt*6.0)
+		bounce = maxf(0.0, bounce-dt*5.0)
 
 var platforms: Array[Platform] = []
 var pool: Array[Platform] = []
 var rng := RandomNumberGenerator.new()
-var last_x := Rules.WIDTH * 0.5
 var last_y := 0.0
 var row := 0
 var created := 0
-var next_fork := 6
-var forks := 0
-var credit := 0.0
-var streak := 0
-var previous_kind := Tile.GRASS
-var zone := 0
-var fraction := 0.0
-var difficulty := 0.0
-var motif := 0
+var unlocked := 0
 var heading := 1
-var next_gift := 16
+var rhythm_left := 0
+var turn_chance := 0.0
 
 func _init(seed_value: int):
 	rng.seed = seed_value
-	credit = rng.randf()
-	add_platform(last_x,0.0,188.0,Tile.GRASS,Item.EMPTY,true).visited = true
+	add_platform(Rules.WIDTH*0.5, 0.0, 188.0, Tile.GRASS)
 
-func add_platform(x: float, y: float, w: float, kind: int, item: int, main: bool) -> Platform:
+func add_platform(x: float, y: float, w: float, kind: int) -> Platform:
 	var p: Platform
 	if pool.is_empty():
 		p = Platform.new()
 		created += 1
 	else:
 		p = pool.pop_back()
-	p.reset(x,y,w,kind,item,main)
-	p.phase = rng.randf_range(0.0,TAU)
-	if kind == Tile.WOOD:
-		p.amplitude = minf(13.0 + difficulty*15.0, minf(x,Rules.WIDTH-x) - w*.5 - 2.0)
-		p.amplitude = maxf(5.0,p.amplitude)
-		p.rate = 1.24 + 1.08*difficulty
-		p.advance(0.0,0.0)
+	p.reset(x,y,w,kind)
 	platforms.append(p)
 	return p
 
-func _start_row():
-	row += 1
-	var gap := rng.randf_range(118.0+12.0*difficulty,132.0+30.0*difficulty)
-	if row <= 5:
-		gap = 128.0
-	elif zone == 6 and motif % 3 == 1:
-		gap = (132.0 if row % 2 else 158.0) + rng.randf_range(-4,4)
-	last_y += roundf(gap)
-	var altitude := floori(last_y / Rules.UNIT)
-	zone = Rules.band(altitude)
-	fraction = Rules.progress(altitude,zone)
-	difficulty = (zone+fraction)/7.0
-	# Vary the dominant obstacle, run length and cadence each kilometre in space.
-	motif = maxi(0,floori((altitude-10000)/1000.0))
-	credit += Rules.TECHNICAL[zone] + (0.05*fraction if zone == 6 else 0.0)
-
-func _terrain(recovery: bool) -> int:
-	# Keep fractional credit over a forced rest. The proportions include the
-	# stable reunions, but independent bonus lanes never consume this budget.
-	var limit := 2 if zone < 5 else (3 if zone < 6 or motif < 2 else 4)
-	var start := 1.0 if zone < 4 else (1.32 if zone==4 else 1.46)
-	if zone==6:
-		start += .22 * (motif%3)
-	if recovery or streak >= limit or credit < (0.78 if streak else start):
-		streak = 0
+func _terrain(m: float, d: float, previous: int) -> int:
+	if unlocked < INTRO.size() and m >= INTRO[unlocked]:
+		unlocked += 1
+		return TYPES[unlocked-1]
+	if unlocked == 0 or rng.randf() >= 0.93*d:
 		return Tile.GRASS
-	streak += 1
-	credit -= 1.0
-	var choices := [Tile.WOOD]
-	if zone >= 2:
-		choices.append(Tile.CRACKED)
-	if zone >= 3:
-		choices.append(Tile.ICE)
-	if zone >= 5:
-		choices.append(Tile.CLOUD)
-	if zone == 6:
-		choices.append(choices[motif%4])
-		choices.append(Tile.WOOD)
-	var kind: int = choices[rng.randi_range(0,choices.size()-1)]
-	if kind == previous_kind and choices.size()>1:
-		kind = choices[(choices.find(kind)+1)%choices.size()]
-	if zone >= 2 and last_y < (Rules.BANDS[zone]+100)*Rules.UNIT:
-		kind = [0,0,Tile.CRACKED,Tile.ICE,Tile.WOOD,Tile.CLOUD,Tile.WOOD][zone]
-	previous_kind = kind
-	return kind
+	# No two rafts in succession. Combining different surfaces makes
+	# the input required after landing as important as the approach.
+	var pick := rng.randi_range(0,unlocked-1)
+	if TYPES[pick] == previous:
+		if unlocked == 1:
+			return Tile.GRASS
+		pick = (pick + rng.randi_range(1,unlocked-1)) % unlocked
+	return TYPES[pick]
 
-func _main(x: float, gift: int, rest := false) -> Platform:
-	var upper: float = Rules.WIDTHS[zone]
-	var lower: float = [134,122,110,100,92,84,78][zone]
-	var width := clampf(lerpf(upper,lower,fraction)+rng.randf_range(-4,4),lower,upper)
-	var kind := _terrain(rest)
-	if rest or last_y < (Rules.BANDS[zone]+90)*Rules.UNIT:
-		width = upper
-	var edge := width*.5 + (14+15*difficulty if kind == Tile.WOOD else 3.0)
-	last_x = clampf(x,edge,Rules.WIDTH-edge)
-	return add_platform(last_x,last_y,width,kind,gift,true)
+func _position(from: float, stride: float, edge: float, limit: float) -> float:
+	# Vary the rhythm between staircases, reversals and irregular sequences.
+	if rhythm_left == 0:
+		turn_chance = rng.randf_range(0.14,0.90)
+		rhythm_left = rng.randi_range(3,7)
+	rhythm_left -= 1
+	if rng.randf() < turn_chance:
+		heading *= -1
+	for attempt in 2:
+		var x := clampf(wrapf(from+heading*stride,0,Rules.WIDTH),edge,Rules.WIDTH-edge)
+		var distance := absf(Rules.dx(from,x))
+		if distance <= limit and distance >= stride*0.78:
+			return x
+		heading *= -1
+	# Near the edge of a wide island, move inwards within the same bound.
+	heading = 1 if from < Rules.WIDTH*0.5 else -1
+	return clampf(from+heading*stride,edge,Rules.WIDTH-edge)
 
-func _single():
-	_start_row()
-	var x := last_x
-	var gift := Item.EMPTY
-	if row <= 5:
-		x = [270.0,389.0,258.0,130.0,219.0,314.0][row]
-		if row % 2:
-			gift = Item.EMBER
-	else:
-		if row+1 == next_fork:
-			# Leave room for both landings on either side of the fork.
-			x = clampf(last_x + (1 if last_x < 270 else -1)*rng.randf_range(94,147),193,347)
-		else:
-			if rng.randf()<.54 or (zone==6 and motif%3==2):
-				heading *= -1
-			var stride := rng.randf_range(87+28*difficulty,125+32*difficulty)
-			x += heading*stride
-			if x<60 or x>480:
-				var other := wrapf(x,0,Rules.WIDTH)
-				if other>65 and other<475 and rng.randf()<.68:
-					x = other
-				else:
-					heading *= -1
-					x = last_x + heading*stride
-		if row >= next_gift:
-			next_gift = row+rng.randi_range(14,20)
-			gift = Item.SHIELD if rng.randf() < .5 else Item.MAGNET
-		elif rng.randf()<.42:
-			gift = Item.EMBER
-	_main(x,gift)
-	if zone >= 4 and rng.randf() < .24+.36*difficulty:
-		# Lava is always separated from the valid landing on the same row.
-		var side := clampf(wrapf(last_x+270.0,0,540),54,486)
-		add_platform(side,last_y,86,Tile.MAGMA,Item.EMPTY,false)
+func _extra(previous: Platform, x: float, motion: float, incoming: float, m: float):
+	# A second landing is occasionally possible on early turns. Test both
+	# legs against the same physical bounds. No separate route is maintained.
+	var n := platforms.size()
+	if n < 3 or previous.kind != Tile.GRASS or rng.randf() > 0.9*pow(195.0/(195.0+m),1.6):
+		return
+	var before := platforms[n-2]
+	if platforms[n-3].y == before.y:
+		return
+	var back := Rules.dx(before.origin, x)
+	if absf(back) > 85.0:
+		return
+	var side := -signf(Rules.dx(before.origin, previous.origin))
+	var w := previous.width * rng.randf_range(0.86,1.04)
+	var extra := wrapf(before.origin+0.5*back+side*rng.randf_range(95.0,141.0),0,Rules.WIDTH)
+	if minf(extra,Rules.WIDTH-extra) < 0.5*w+5.0:
+		return
+	if absf(Rules.dx(extra,previous.origin)) < (w+previous.width)*0.5+50.0:
+		return
+	if absf(Rules.dx(before.origin,extra))+before.amplitude > Rules.reach(previous.y-before.y,w,before.kind==Tile.ICE):
+		return
+	if absf(Rules.dx(extra,x))+motion > incoming:
+		return
+	add_platform(extra,previous.y,w,Tile.GRASS)
 
-func _fork():
-	forks += 1
-	var shortcut := forks==1 or (forks%3==0 and rng.randf()<.83)
-	var length := 3 if shortcut or rng.randf()<.33+.31*difficulty else 2
-	var paired := length-1 if shortcut else length
-	var sign_x := 1 if forks==1 or rng.randf()<.5 else -1
-	var pivot := last_x
-	var second := -1 if pivot>=270 else 1
-	var launch_pad: Platform
-	var capsule := forks%2==0 or (forks>2 and rng.randf()<.29)
-	for i in paired:
-		_start_row()
-		if i>0:
-			if i==2 and (pivot<242 or pivot>298 or rng.randf()<.48):
-				second = -1 if pivot>270 else 1
-			pivot = clampf(pivot+second*rng.randf_range(69,97+19*difficulty),181,359)
-		var left := rng.randf_range(97,116+10*difficulty)
-		var right := rng.randf_range(101,121)
-		var wide := _main(pivot-sign_x*left,Item.EMPTY,forks==1 or (i==0 and zone<2))
-		wide.fork = forks
-		var kind := Tile.WOOD
-		if shortcut and i==paired-1:
-			kind = Tile.VOLCANO
-		elif i>0:
-			kind = Tile.CRACKED if zone>=2 else Tile.GRASS
-			if zone>=3 and rng.randf()<.5:
-				kind = Tile.ICE
-			if zone>=5 and rng.randf()<.5:
-				kind = Tile.CLOUD
-		elif zone>=2 and rng.randf()<.38:
-			kind = Tile.CRACKED
-		var reward := Item.EMBER
-		if i==0 and capsule:
-			reward = Item.MAGNET if forks==2 else rng.randi_range(Item.FLAME,Item.MAGNET)
-		var width := maxf(66.0,wide.width-rng.randf_range(18,30))
-		var edge := width*.5+ (15+15*difficulty if kind==Tile.WOOD else 4.0)
-		var x := clampf(pivot+sign_x*right,edge,Rules.WIDTH-edge)
-		var p := add_platform(x,last_y+rng.randi_range(17,29),width,kind,reward,false)
-		p.fork = forks
-		p.leg = i+1
-		p.locked = reward != Item.EMBER
-		p.amount = 2 if reward==Item.EMBER and (i==0 or i==paired-1 and capsule) else 1
-		if kind==Tile.VOLCANO:
-			launch_pad = p
-	if shortcut:
-		_start_row()
-		_main(last_x+sign_x*52,Item.EMPTY,forks==1).fork = forks
-		pivot += sign_x*18
-	_start_row()
-	var reunion := _main(pivot,Item.EMBER if rng.randf()<.24 else Item.EMPTY,true)
-	reunion.join = forks
-	reunion.required_legs = paired
-	if launch_pad:
-		# Clear one extra row, then descend on the stable island. Varying
-		# gaps can't accidentally fling the player through the next decision.
-		launch_pad.launch = sqrt(2.0*Rules.GRAVITY*(reunion.y-launch_pad.y+56))
-	next_fork = row + rng.randi_range(2,7-length)
+func _row():
+	row += 1
+	var prev := platforms[-1]
+	var d := Rules.difficulty(last_y/Rules.UNIT)
+	# Two gaps always exceed the jump apex. One gap never does.
+	var gap := roundf(119.0+63.0*d+rng.randf_range(-11,11))
+	last_y += gap
+	var m := last_y/Rules.UNIT
+	d = Rules.difficulty(m)
+	var width := 150.0-103.0*pow(d,0.86)+rng.randf_range(-6,6)
+	var kind := _terrain(m,d,prev.kind)
+	var motion := 0.0
+	if kind == Tile.WOOD:
+		motion = (16.0+23.0*d)*rng.randf_range(0.72,1.0)
+	var reach := Rules.reach(gap,width,prev.kind==Tile.ICE)
+	if kind == Tile.ICE:
+		# Reserve braking distance *before* a slippery landing.
+		reach = minf(reach,Rules.SPEED*(Rules.airtime(gap)-0.29)+6.0)
+	var limit := reach-prev.amplitude-motion
+	# Leave some lateral reach in reserve as gaps approach the apex.
+	# Spend it gradually in the long tail, even far beyond the last biome.
+	var late := 18.0*pow(d,12)
+	var stride := minf(limit-0.1,rng.randf_range(89.0+44.0*d,132.0+36.0*d)+late)
+	var edge := width*0.5+motion+5.0
+	var x := _position(prev.origin,stride,edge,limit)
+	# The first input is always a comfortable move to the right.
+	if row == 1:
+		x = 387.0
+	elif row == 2:
+		x = rng.randf_range(246,279)
+	elif row > 3:
+		_extra(prev,x,motion,reach,m)
+	var p := add_platform(x,last_y,width,kind)
+	if kind == Tile.WOOD:
+		p.amplitude = motion
+		p.rate = (1.42+2.35*d)*rng.randf_range(0.84,1.08)
+		p.phase = rng.randf_range(0.0,TAU)
+		p.advance(0.0,0.0)
 
 func populate(bottom: float, top: float):
+	# Keep an extra row above the viewport so alternatives never pop in.
+	while last_y < top+206.0:
+		_row()
 	while not platforms.is_empty() and platforms[0].y < bottom-140.0:
 		pool.append(platforms.pop_front())
-	while last_y < top+195.0:
-		if row+1==next_fork:
-			_fork()
-		else:
-			_single()
